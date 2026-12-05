@@ -149,7 +149,7 @@ window.PRODUCTS = {
     category: 'retail',
     shipment: 'AGL4',
     farm: "Oscar's Farm, Bahia",
-    gtin: '00860010660256',
+    gtin: '00860010660263',
     relatedFamily: 'bar-81-50g'
   },
   'organic-81-dark-chocolate-bar-50g-fazenda-santa-ana-bahia-2023': {
@@ -163,7 +163,7 @@ window.PRODUCTS = {
     category: 'retail',
     shipment: 'AGL2',
     farm: 'Fazenda Santa Ana, Bahia',
-    gtin: '00860010660256',
+    gtin: '00860010660263',
     relatedFamily: 'bar-81-50g'
   },
   'organic-81-dark-chocolate-bar-50g-fazenda-sao-jorge-bahia-2024': {
@@ -177,7 +177,7 @@ window.PRODUCTS = {
     category: 'retail',
     shipment: 'AGL4',
     farm: 'Fazenda São Jorge, Bahia',
-    gtin: '00860010660256',
+    gtin: '00860010660263',
     relatedFamily: 'bar-81-50g'
   },
 
@@ -192,7 +192,7 @@ window.PRODUCTS = {
     category: 'retail',
     shipment: 'AGL13',
     farm: "Vivi's Farm (Jesus Do Deus), Itacar\u00e9, Bahia",
-    gtin: '00860010660256',
+    gtin: '00860010660263',
     relatedFamily: 'bar-81-50g'
   },
 
@@ -209,7 +209,7 @@ window.PRODUCTS = {
     image: '/assets/images/products/81-dark-chocolate-bar-50g-packaging.jpg',
     stripePriceId: '',
     category: 'retail',
-    gtin: '00860010660256', // Shared 81% 50g bar GTIN — REUSE, never mint
+    gtin: '00860010660263', // Shared single-estate 50g bar GTIN — REUSE, never mint
     origin: 'rotating',      // Sentinel: NOT one farm/shipment
     relatedFamily: 'bar-81-50g',
     // Subscription metadata

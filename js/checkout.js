@@ -205,9 +205,68 @@
   }
 
   /**
-   * Create Stripe checkout session via Google App Script
+   * Create the Stripe checkout session on the DAO stack.
+   *
+   * POST /agroverse_shop/create_checkout_session returns {checkoutUrl} -- the
+   * same field the GAS path returned, so callers are unchanged. Returns null
+   * when no DAO origin is configured, letting the GAS path handle it.
+   */
+  async function createCheckoutSessionViaDAO(cart, shippingAddress, selectedShippingRate) {
+    var daoOrigin = config.shippingRatesApiOrigin;
+    if (!daoOrigin) {
+      return null;
+    }
+
+    var payload = {
+      cart: cart,
+      shippingAddress: shippingAddress || null,
+      environment: config.environment || 'production'
+    };
+    if (selectedShippingRate && selectedShippingRate.id) {
+      payload.selectedShippingRateId = selectedShippingRate.id;
+    }
+
+    var response = await fetch(
+      daoOrigin.replace(/\/+$/, '') + '/agroverse_shop/create_checkout_session',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('DAO checkout session HTTP ' + response.status);
+    }
+
+    var data = await response.json();
+    if (data && data.error) {
+      throw new Error(data.error);
+    }
+    return data && data.checkoutUrl ? data.checkoutUrl : null;
+  }
+
+  /**
+   * Create Stripe checkout session -- DAO first, Google App Script fallback.
    */
   async function createCheckoutSession(cart, shippingAddress) {
+    // DAO-first: dao_protocol creates the Stripe session itself, so checkout no
+    // longer depends on a cold-starting Apps Script. GAS is retained below, so
+    // a DAO outage degrades to the previous behaviour instead of blocking
+    // checkout entirely.
+    var selectedRateForDAO = null;
+    if (window.CheckoutShippingCalculator && window.CheckoutShippingCalculator.getSelectedRate) {
+      selectedRateForDAO = window.CheckoutShippingCalculator.getSelectedRate();
+    }
+    try {
+      var daoCheckoutUrl = await createCheckoutSessionViaDAO(cart, shippingAddress, selectedRateForDAO);
+      if (daoCheckoutUrl) {
+        return daoCheckoutUrl;
+      }
+    } catch (daoError) {
+      console.warn('DAO checkout session unavailable, falling back to GAS:', daoError);
+    }
+
     const scriptUrl = config.googleScriptUrl;
     
     if (!scriptUrl || scriptUrl.includes('YOUR_')) {

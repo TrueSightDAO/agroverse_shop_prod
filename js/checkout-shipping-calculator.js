@@ -73,10 +73,23 @@
       p.append('shippingAddress', JSON.stringify(shippingAddress));
       var url = String(origin).replace(/\/?$/, '') + '/agroverse_shop/shipping_rates?' + p.toString();
       return fetch(url, { method: 'GET' }).then(function(response) {
-        if (!response.ok) {
-          throw new Error('HTTP ' + response.status);
+        if (response.ok) {
+          return response.json();
         }
-        return response.json();
+        // A 4xx that describes its own error is a definitive answer, not an outage.
+        // Resolve with the body so the caller can surface it without a second opinion.
+        if (response.status >= 400 && response.status < 500) {
+          return response.json().then(function(body) {
+            if (body && body.status === 'error') {
+              return body;
+            }
+            throw new Error('HTTP ' + response.status);
+          }, function() {
+            throw new Error('HTTP ' + response.status);
+          });
+        }
+        // 5xx / gateway: the rates are genuinely unknown, so let GAS be a second opinion.
+        throw new Error('HTTP ' + response.status);
       });
     }
 
@@ -91,11 +104,16 @@
       });
     }
 
+    function fallbackToGas() {
+      if (!scriptUrl || scriptUrl.includes('YOUR_')) {
+        updateShippingDisplay(null, 'Shipping calculator not configured');
+        return Promise.resolve(null);
+      }
+      return fetchRatesFromGas(scriptUrl);
+    }
+
     var importerPromise = tryImporter
-      ? fetchRatesFromImporter(importerOrigin).catch(function(e) {
-          console.warn('Shipping rates (sentiment_importer / Edgar) failed, falling back to GAS:', e);
-          return null;
-        })
+      ? fetchRatesFromImporter(importerOrigin)
       : Promise.resolve(null);
 
     importerPromise
@@ -106,11 +124,19 @@
           updateShippingDisplay(data.rates);
           return null;
         }
-        if (!scriptUrl || scriptUrl.includes('YOUR_')) {
-          updateShippingDisplay(null, (data && data.error) ? data.error : 'Shipping calculator not configured');
+        if (data && data.status === 'error') {
+          // A definitive answer, not an outage. GAS shares the same EasyPost backend
+          // and fails identically, so escalating only bought ~2.8s before this error.
+          updateShippingDisplay(null, data.error || 'Unable to calculate shipping rates for this address.');
           return null;
         }
-        return fetchRatesFromGas(scriptUrl);
+        return fallbackToGas();
+      })
+      .catch(function(error) {
+        // Transport failure, 5xx, or an unparseable body: we genuinely do not know
+        // the rates, so a second opinion from GAS is legitimate.
+        console.warn('Shipping rates from the DAO stack unavailable, falling back to GAS:', error);
+        return fallbackToGas();
       })
       .then(function(gasData) {
         if (!gasData) {
