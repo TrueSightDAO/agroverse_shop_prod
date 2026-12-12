@@ -21,6 +21,7 @@
     '      <li><a href="' + homeHref + '">Home</a></li>' +
     '      <li><a href="' + productsHref + '">Products</a></li>' +
     '      <li><a href="/cacao-journeys/">Cacao Journeys</a></li>' +
+    '      <li><a href="/my-trees/">My Trees</a></li>' +
 '      <li><a href="/blog/">Blog</a></li>' +
 '      <li><a href="/white-label/">White Label</a></li>' +
 '      <li><a href="' + contactHref + '">Contact</a></li>' +
@@ -46,6 +47,7 @@
 '      <li><a href="/white-label/">White Label</a></li>' +
     '      <li><a href="/cacao-journeys/">Cacao Journeys</a></li>' +
     '      <li><a href="/order-history/">Order History</a></li>' +
+    '      <li><a href="/my-trees/">My Trees</a></li>' +
     '      <li><a href="mailto:community@agroverse.shop">Contact</a></li>' +
     '    </ul>' +
     '    <p style="margin-top: 2rem; opacity: 0.8; font-size: 0.9rem;">\u00a9 2024 Agroverse. All rights reserved.</p>' +

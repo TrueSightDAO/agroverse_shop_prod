@@ -1,0 +1,738 @@
+/**
+ * My Trees (KAN-237)
+ *
+ * Identity comes from the **"Verify this browser"** process (GLOSSARY.md):
+ * this browser holds an RSA keypair, and Edgar confirms that key belongs to a
+ * verified email. Terms used here:
+ *   - "Verify this browser"  = the one-time linking action
+ *   - "verified browser"     = Edgar reports the key ACTIVE
+ *
+ * Flow:
+ *   0. WEBVIEW GUARD — runs FIRST, before any keypair can be minted. An in-app
+ *      browser (Gmail / Instagram) has isolated or ephemeral storage, so a key
+ *      created there can never complete verification. Blocking early means we
+ *      never orphan a key in a sandbox that can never finish the handshake.
+ *   1. VERIFICATION RETURN — ?em=&vk= means we are back from the emailed link:
+ *      submit the signed EMAIL VERIFICATION EVENT, then poll Edgar until ACTIVE.
+ *   2. VERIFIED BROWSER — Edgar says ACTIVE: load trees for the email EDGAR
+ *      reports. That address is never taken from a text box or from
+ *      localStorage on this path.
+ *   3. NOT VERIFIED — offer "Verify this browser": email -> verification link
+ *      -> "check your email". No trees until the handshake completes.
+ *   4. POST that email to Edgar's /dao/my-trees-hash -> {token, cache_path}
+ *   5. GET lineage-assets/trees/<token>.json  (public, peppered blind index)
+ *   6. Render the tree cards.
+ *
+ * Relinking is normal, not a bug. Cleared site data, a new device, and iOS
+ * Safari storage eviction all legitimately destroy the keypair; because the
+ * private key never leaves the browser the fix is always to re-link, never to
+ * "recover". Safe to repeat because Edgar allows multiple ACTIVE keys per email.
+ */
+(function () {
+  'use strict';
+
+  var EDGAR_BASE = 'https://edgar.truesight.me';
+  var TREES_CACHE_BASE =
+    'https://raw.githubusercontent.com/TrueSightDAO/lineage-assets/main/';
+  var VERIFY_PAGE = 'https://agroverse.shop/verify_request.html';
+
+  // Remembered address, used ONLY to prefill the form and label the device bar.
+  // Never used as the authority for a lookup -- Edgar's answer always wins.
+  var EMAIL_KEY = 'agroverse_my_trees_email';
+
+  // dao-client stores `${prefix}public_key` (default prefix `truesight_dao_`)
+  // AND the bare legacy pair, and migrates between them on load. Probe all
+  // three so a browser verified via the DApp is still recognised here.
+  var KEYPAIR_CANDIDATES = [
+    ['truesight_dao_public_key', 'truesight_dao_private_key'],
+    ['dao_public_key', 'dao_private_key'],
+    ['publicKey', 'privateKey']
+  ];
+
+  var form = document.getElementById('my-trees-form');
+  var input = document.getElementById('my-trees-email');
+  var submitBtn = document.getElementById('my-trees-submit');
+  var results = document.getElementById('my-trees-results');
+  var deviceBar = document.getElementById('my-trees-device');
+  var deviceEmail = document.getElementById('my-trees-device-email');
+  var switchBtn = document.getElementById('my-trees-switch');
+
+  if (!form || !input || !results) return;
+
+  // ---- in-app webview guard ----------------------------------------------
+  //
+  // MUST be evaluated BEFORE any keypair generation. Mirrors js/white-label.js
+  // (not exposed globally): Android webviews end with "; wv"; iOS in-app
+  // webviews (Gmail, Instagram) send an ordinary Safari UA with the standalone
+  // browser tokens absent, so absence -- not presence -- identifies them.
+  function isInAppWebView() {
+    var ua = navigator.userAgent || '';
+    if (/;\s*wv\b/i.test(ua)) return true; // Android WebView
+    if (/FBAN|FBAV|Instagram|Line\/|Twitter/i.test(ua)) return true;
+    if (!/iPhone|iPad|iPod/i.test(ua)) return false;
+    return !(/Safari\//i.test(ua) || /CriOS\//i.test(ua));
+  }
+
+  // ---- dao-client --------------------------------------------------------
+  //
+  // Option names are edgarBase / verifyUrl / storagePrefix / publicKeyKey /
+  // privateKeyKey. Passing `baseUrl` is silently IGNORED (falls back to the
+  // default host), so the constructor call below is deliberate.
+  function getClient() {
+    var Ctor = typeof window.DaoClient === 'function' ? window.DaoClient : null;
+    if (!Ctor) return null;
+    if (getClient._inst) return getClient._inst;
+    try {
+      getClient._inst = new Ctor({
+        edgarBase: EDGAR_BASE,
+        verifyUrl: VERIFY_PAGE
+      });
+    } catch (err) {
+      return null;
+    }
+    return getClient._inst;
+  }
+
+  // ---- local keypair presence (never mints) ------------------------------
+
+  function currentKeypair() {
+    for (var i = 0; i < KEYPAIR_CANDIDATES.length; i++) {
+      try {
+        var pub = localStorage.getItem(KEYPAIR_CANDIDATES[i][0]);
+        var priv = localStorage.getItem(KEYPAIR_CANDIDATES[i][1]);
+        if (pub && priv) return { publicKey: pub, privateKey: priv };
+      } catch (err) {
+        /* storage blocked -- treat as no keypair */
+      }
+    }
+    return null;
+  }
+
+  function hasKeypair() {
+    return !!currentKeypair();
+  }
+
+  function clearKeypair() {
+    for (var i = 0; i < KEYPAIR_CANDIDATES.length; i++) {
+      try {
+        localStorage.removeItem(KEYPAIR_CANDIDATES[i][0]);
+        localStorage.removeItem(KEYPAIR_CANDIDATES[i][1]);
+      } catch (err) {
+        /* non-fatal */
+      }
+    }
+  }
+
+  function getEmail() {
+    try {
+      return localStorage.getItem(EMAIL_KEY) || '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function setEmail(email) {
+    try {
+      localStorage.setItem(EMAIL_KEY, email);
+    } catch (err) {
+      /* non-fatal */
+    }
+  }
+
+  function clearEmail() {
+    try {
+      localStorage.removeItem(EMAIL_KEY);
+    } catch (err) {
+      /* non-fatal */
+    }
+  }
+
+  // ---- Edgar status ------------------------------------------------------
+  //
+  // encodeURIComponent is NOT optional: an RSA SPKI public key is ~392 base64
+  // chars and usually contains '+', which a query string decodes to a SPACE
+  // server-side. An unencoded key matches no row and answers {"status":"NONE"}
+  // forever -- a silent wrong answer with no error to catch (proven live
+  // against edgar.truesight.me, pinned by the white-label signin tests).
+  //
+  // Read-only: never mints a key, never POSTs.
+  async function fetchStatus(publicKey) {
+    if (!publicKey) return { status: 'NO_KEY' };
+    var url =
+      EDGAR_BASE +
+      '/dao/email_registration_status?public_key=' +
+      encodeURIComponent(publicKey);
+    try {
+      var resp = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' }
+      });
+      var body = await resp.json().catch(function () {
+        return {};
+      });
+      if (!resp.ok) {
+        return { status: 'ERROR', error: body.error || 'HTTP ' + resp.status };
+      }
+      return {
+        status: (body.status || 'NONE').toUpperCase(),
+        email: body.email || '',
+        resendAvailableInS: body.resend_available_in_s || 0
+      };
+    } catch (err) {
+      return { status: 'ERROR', error: 'network' };
+    }
+  }
+
+  // ---- email events ------------------------------------------------------
+  //
+  // dao-client@1.1.0-rc.4's parseEmailRegistration() reads body.email_registration
+  // (snake_case) while Edgar returns emailRegistration (camelCase), so it is
+  // ALWAYS undefined and every consumer of registerEmail()/verifyEmail() --
+  // including oracle -- never sees ACTIVE. Worked around here exactly as
+  // js/white-label.js does: client.sign() (the one public method that signs
+  // without parsing/consuming the response) plus our own raw JSON read.
+  // Timestamp is injected manually because client.sign() uses the legacy
+  // non-Timestamp payload builder, and Edgar needs it.
+  function parseEmailRegistration(body) {
+    var er = body && body.emailRegistration;
+    if (!er || !er.applicable) return undefined;
+    var status = 'not_applicable';
+    if (er.ok === true) {
+      if (er.activated === true) status = 'activated';
+      else if (er.already_consumed === true) status = 'already_consumed';
+      else if (er.event === 'EMAIL_REGISTERED') status = 'pending_verification';
+    } else if (er.ok === false) {
+      if (/different device/i.test(er.error || '')) status = 'pubkey_mismatch';
+      else if (/not found|no matching/i.test(er.error || '')) status = 'not_found';
+    }
+    return { status: status, email: er.email, error: er.error };
+  }
+
+  async function submitEmailEvent(eventName, fields) {
+    var client = getClient();
+    if (!client) return { ok: false, error: 'client_unavailable' };
+    try {
+      var signed = await client.sign(
+        eventName,
+        Object.assign({ Timestamp: new Date().toISOString() }, fields)
+      );
+      var formData = new FormData();
+      formData.append('text', signed.shareText);
+      var resp = await fetch(EDGAR_BASE + '/dao/submit_contribution', {
+        method: 'POST',
+        body: formData
+      });
+      var body = await resp.json().catch(function () {
+        return {};
+      });
+      var er = parseEmailRegistration(body);
+      return {
+        ok: body.signature_verification === 'success',
+        error: (er && er.error) || body.error,
+        emailRegistration: er
+      };
+    } catch (err) {
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  function registerEmail(email) {
+    return submitEmailEvent('EMAIL REGISTERED EVENT', { Email: email });
+  }
+
+  function verifyEmail(email, vk) {
+    return submitEmailEvent('EMAIL VERIFICATION EVENT', {
+      Email: email,
+      'Verification Key': vk
+    });
+  }
+
+  // ---- rendering ---------------------------------------------------------
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function setState(html) {
+    results.innerHTML = html;
+  }
+
+  function loadingState(message) {
+    setState(
+      '<div class="state-box" role="status">' +
+        '<div class="spinner"></div>' +
+        '<h2>' + escapeHtml(message || 'Loading your trees\u2026') + '</h2>' +
+        '</div>'
+    );
+  }
+
+  function emptyState(email) {
+    setState(
+      '<div class="state-box">' +
+        '<h2>No trees linked to this email yet</h2>' +
+        '<p>We could not find any sponsored trees for <strong>' +
+        escapeHtml(email) + '</strong>.</p>' +
+        '<p style="margin-top:10px">If you used a different address at checkout, ' +
+        'verify that one instead.</p>' +
+        '<div class="state-actions">' +
+          '<button class="link-btn" id="my-trees-try-other" type="button">Use a different email</button>' +
+        '</div>' +
+        '</div>'
+    );
+    wireById('my-trees-try-other', unlink);
+  }
+
+  function errorState(message) {
+    setState(
+      '<div class="state-box is-error" role="alert">' +
+        '<h2>Something went wrong</h2>' +
+        '<p>' + escapeHtml(message) + '</p>' +
+        '</div>'
+    );
+  }
+
+  function unavailableState() {
+    setState(
+      '<div class="state-box is-error" role="alert">' +
+        '<h2>Lookup is temporarily unavailable</h2>' +
+        '<p>We are still setting this up. Please try again later.</p>' +
+        '</div>'
+    );
+  }
+
+  function webviewState() {
+    setState(
+      '<div class="state-box is-error" role="alert">' +
+        '<h2>Open this page in Safari or Chrome</h2>' +
+        '<p>You are viewing this inside an in-app browser, which keeps its own ' +
+        'isolated storage. Verify this browser from Safari or Chrome instead \u2014 ' +
+        'we deliberately do not start an identity here, because a key created in ' +
+        'an in-app browser can never finish verification.</p>' +
+        '<div class="state-actions">' +
+          '<button class="link-btn" id="my-trees-copy-url" type="button">Copy page address</button>' +
+        '</div>' +
+        '</div>'
+    );
+    wireById('my-trees-copy-url', function () {
+      var btn = document.getElementById('my-trees-copy-url');
+      var url = window.location.origin + '/my-trees/';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          if (btn) btn.textContent = 'Copied \u2014 paste into Safari or Chrome';
+        }, function () {});
+      }
+    });
+  }
+
+  function pendingState(email) {
+    setState(
+      '<div class="state-box" role="status">' +
+        '<h2>Check your email</h2>' +
+        '<p>We sent a verification link to <strong>' + escapeHtml(email) + '</strong>.</p>' +
+        '<p style="margin-top:10px">Open it on <strong>this device and this ' +
+        'browser</strong> \u2014 the link finishes the handshake in the browser that ' +
+        'started it. Your trees load automatically once it completes.</p>' +
+        '<div class="state-actions">' +
+          '<button class="link-btn" id="my-trees-recheck" type="button">I have verified \u2014 check again</button>' +
+        '</div>' +
+        '</div>'
+    );
+    wireById('my-trees-recheck', function () {
+      var btn = document.getElementById('my-trees-recheck');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Checking\u2026';
+      }
+      boot();
+    });
+  }
+
+  function linkIntroState(message) {
+    if (message) {
+      setState(
+        '<div class="state-box is-error" role="alert">' +
+          '<h2>Verification did not complete</h2>' +
+          '<p>' + escapeHtml(message) + '</p>' +
+          '<p style="margin-top:10px">Enter your email below to start a fresh verification.</p>' +
+          '</div>'
+      );
+    } else {
+      setState(
+        '<div class="state-box">' +
+          '<h2>Verify this browser</h2>' +
+          '<p>Enter the email you used at checkout. We will email you a link to ' +
+          'confirm this is your browser \u2014 then your sponsored trees appear here ' +
+          'automatically, every visit.</p>' +
+          '</div>'
+      );
+    }
+  }
+
+  function wireById(id, handler) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', handler);
+  }
+
+  function factRow(label, value) {
+    if (!value) return '';
+    return '<li><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</li>';
+  }
+
+  function treeCard(tree) {
+    var qrId = tree.qr_id || '';
+    var farm = tree.farm || '';
+    var location = [tree.state, tree.country].filter(Boolean).join(', ');
+
+    var photo = tree.seedling_photo_url
+      ? '<img class="tree-card-photo" loading="lazy" alt="Seedling for tree ' +
+        escapeHtml(qrId) + '" src="' + escapeHtml(tree.seedling_photo_url) + '"/>'
+      : '<div class="tree-card-photo-placeholder">No photo yet</div>';
+
+    var guardian = tree.guardian_name
+      ? '<div class="tree-guardian">Guardian: <strong>' +
+        escapeHtml(tree.guardian_name) + '</strong></div>'
+      : '';
+
+    var actions = [];
+    if (tree.scan_target) {
+      actions.push('<a href="' + escapeHtml(tree.scan_target) + '">View provenance</a>');
+    }
+    if (tree.certificate_url) {
+      actions.push(
+        '<a class="secondary" href="' + escapeHtml(tree.certificate_url) +
+        '" rel="noopener" target="_blank">Certificate</a>'
+      );
+    }
+    if (tree.planting_video_url) {
+      actions.push(
+        '<a class="secondary" href="' + escapeHtml(tree.planting_video_url) +
+        '" rel="noopener" target="_blank">Planting video</a>'
+      );
+    }
+
+    return (
+      '<article class="tree-card">' + photo +
+        '<div class="tree-card-body">' +
+          '<h3>' + escapeHtml(farm || 'Tree ' + qrId) + '</h3>' +
+          (location ? '<div class="tree-location">' + escapeHtml(location) + '</div>' : '') +
+          '<ul class="tree-facts">' +
+            factRow('Tree ID', qrId) +
+            factRow('Status', tree.status) +
+            factRow('Planted', tree.planted_at) +
+            factRow('Minted', tree.minted_at) +
+          '</ul>' +
+          guardian +
+          (actions.length ? '<div class="tree-actions">' + actions.join('') + '</div>' : '') +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderTrees(payload, email) {
+    var trees = Array.isArray(payload && payload.trees) ? payload.trees : [];
+    if (!trees.length) {
+      emptyState(email);
+      return;
+    }
+    var count = trees.length;
+    setState(
+      '<p class="trees-summary">' + count +
+        (count === 1 ? ' tree sponsored' : ' trees sponsored') + '</p>' +
+      '<div class="trees-grid">' + trees.map(treeCard).join('') + '</div>'
+    );
+  }
+
+  // ---- view switching ----------------------------------------------------
+
+  function showForm(prefill) {
+    if (deviceBar) deviceBar.hidden = true;
+    if (deviceEmail) deviceEmail.textContent = '';
+    form.hidden = false;
+    if (typeof prefill === 'string' && prefill) input.value = prefill;
+    try {
+      input.focus();
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function showLinked(email) {
+    form.hidden = true;
+    if (deviceBar) {
+      deviceBar.hidden = false;
+      if (deviceEmail) deviceEmail.textContent = email;
+    }
+  }
+
+  // Switching identity on a shared device needs a new keypair, so the old one
+  // is discarded deliberately and the user re-verifies. That is the documented
+  // behaviour: re-link, never "recover".
+  function unlink() {
+    clearKeypair();
+    clearEmail();
+    showForm('');
+    linkIntroState('');
+  }
+
+  // ---- lookup ------------------------------------------------------------
+
+  async function lookup(email) {
+    loadingState();
+
+    // 1. email -> blind-index token (Edgar)
+    var token, cachePath;
+    try {
+      var res = await fetch(EDGAR_BASE + '/dao/my-trees-hash', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      });
+      if (res.status === 503) {
+        unavailableState();
+        return;
+      }
+      if (!res.ok) {
+        var msg = 'We could not complete the lookup (error ' + res.status + ').';
+        var body = await res.json().catch(function () {
+          return {};
+        });
+        if (body && body.error) msg = body.error;
+        errorState(msg);
+        return;
+      }
+      var parsed = await res.json();
+      token = parsed && parsed.token;
+      cachePath = parsed && parsed.cache_path;
+      if (!token) {
+        errorState('The lookup returned an unexpected response.');
+        return;
+      }
+    } catch (err) {
+      errorState('Could not reach the server. Please check your connection and try again.');
+      return;
+    }
+
+    // 2. token -> public tree cache file
+    var url = TREES_CACHE_BASE + (cachePath || 'trees/' + token + '.json');
+    try {
+      var res2 = await fetch(url, { cache: 'no-store' });
+      if (res2.status === 404) {
+        emptyState(email);
+        return;
+      }
+      if (!res2.ok) {
+        errorState('We could not load your trees (error ' + res2.status + ').');
+        return;
+      }
+      var payload = await res2.json();
+      renderTrees(payload, email);
+    } catch (err) {
+      errorState('Could not load your tree records. Please try again.');
+    }
+  }
+
+  // ---- verification handshake -------------------------------------------
+
+  // Edgar's activation lags the submit reply, so one check right after the
+  // click can still read VERIFYING. Poll briefly before giving up.
+  async function pollUntilActive(attempts, delayMs) {
+    for (var i = 0; i < attempts; i++) {
+      var kp = currentKeypair();
+      var st = await fetchStatus(kp && kp.publicKey);
+      if (st.status === 'ACTIVE') return st;
+      if (st.status === 'NONE' || st.status === 'ERROR') {
+        // Nothing to wait for; the key is not recognised at all.
+        return st;
+      }
+      if (i < attempts - 1) {
+        await new Promise(function (resolve) {
+          setTimeout(resolve, delayMs);
+        });
+      }
+    }
+    return { status: 'VERIFYING' };
+  }
+
+  function param(name) {
+    try {
+      return new URLSearchParams(window.location.search).get(name) || '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function stripQuery() {
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname + window.location.hash
+        );
+      }
+    } catch (err) {
+      /* non-fatal */
+    }
+  }
+
+  async function handleVerificationReturn(em, vk) {
+    if (!hasKeypair()) {
+      // The link opened in a browser that does not hold the keypair. Because
+      // localStorage is origin-scoped this cannot be rescued here.
+      showForm('');
+      linkIntroState(
+        'This link is for a different browser. Open the verification email on ' +
+        'the device and browser where you started, or enter your email below to ' +
+        'start again here.'
+      );
+      stripQuery();
+      return;
+    }
+
+    showForm('');
+    loadingState('Verifying this browser\u2026');
+
+    var result = await verifyEmail(em, vk);
+    var er = result && result.emailRegistration;
+    var status = (er && er.status) || '';
+
+    // A re-clicked or retried link comes back already_consumed / activated.
+    // That is SUCCESS, not an error -- never strand the user on a used link.
+    var accepted =
+      status === 'activated' ||
+      status === 'already_consumed' ||
+      status === 'pending_verification' ||
+      (result && result.ok);
+
+    var st = await pollUntilActive(accepted ? 6 : 2, 1500);
+    stripQuery();
+
+    if (st.status === 'ACTIVE') {
+      var email = st.email || em;
+      setEmail(email);
+      showLinked(email);
+      await lookup(email);
+      return;
+    }
+
+    if (accepted) {
+      showForm('');
+      setEmail(em);
+      pendingState(em);
+      return;
+    }
+
+    showForm(em);
+    linkIntroState(
+      'The verification link was not accepted. It may have expired \u2014 enter your ' +
+      'email below to send a fresh one.'
+    );
+  }
+
+  // ---- boot --------------------------------------------------------------
+
+  async function boot() {
+    // 0. Block in-app webviews BEFORE any keypair can exist.
+    if (isInAppWebView()) {
+      if (form) form.hidden = true;
+      if (deviceBar) deviceBar.hidden = true;
+      webviewState();
+      return;
+    }
+
+    // 1. Returning from the emailed link?
+    var em = param('em');
+    var vk = param('vk');
+    if (em && vk) {
+      await handleVerificationReturn(em, vk);
+      return;
+    }
+
+    // 2. Verified browser? Ask Edgar, not localStorage.
+    var kp = currentKeypair();
+    if (kp) {
+      loadingState('Checking this browser\u2026');
+      var st = await fetchStatus(kp.publicKey);
+
+      if (st.status === 'ACTIVE') {
+        var email = st.email || getEmail();
+        if (email) {
+          setEmail(email);
+          showLinked(email);
+          await lookup(email);
+          return;
+        }
+        showForm('');
+        linkIntroState('');
+        return;
+      }
+
+      if (st.status === 'VERIFYING') {
+        var known = st.email || getEmail();
+        if (known) setEmail(known);
+        showForm(known);
+        pendingState(known || 'your email address');
+        return;
+      }
+
+      // NONE / NO_KEY / ERROR: the key is not recognised. Re-link, never
+      // attempt to "recover" -- the private key never left this browser.
+      showForm(getEmail());
+      linkIntroState('');
+      return;
+    }
+
+    // 3. No keypair at all -- first visit, cleared storage, or iOS eviction.
+    if (getEmail()) clearEmail();
+    showForm('');
+    linkIntroState('');
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var email = (input.value || '').trim();
+    if (!email || email.indexOf('@') === -1) {
+      errorState('Please enter a valid email address.');
+      input.focus();
+      return;
+    }
+
+    var client = getClient();
+    if (!client) {
+      errorState('Could not load the verification library. Please check your connection and reload.');
+      return;
+    }
+
+    submitBtn.disabled = true;
+
+    // THIS is the only place a keypair may be minted -- explicit user action,
+    // after the webview guard has already passed.
+    Promise.resolve()
+      .then(function () {
+        return client.ensureKeys();
+      })
+      .then(function () {
+        return registerEmail(email);
+      })
+      .then(function () {
+        setEmail(email);
+        pendingState(email);
+      })
+      .catch(function () {
+        errorState('We could not send the verification email. Please try again.');
+      })
+      .finally(function () {
+        submitBtn.disabled = false;
+      });
+  });
+
+  if (switchBtn) switchBtn.addEventListener('click', unlink);
+
+  boot();
+})();

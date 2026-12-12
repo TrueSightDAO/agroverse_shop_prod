@@ -53,6 +53,13 @@ nav {
 .mobile-menu-toggle {
     display: none;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* WCAG 2.5.5 / project mobile gate: tap target must be >=44x44px.
+       The bare button measured 41x43 (25px lines + 0.5rem padding), just under
+       the gate. min-size guarantees the target without enlarging the glyphs. */
+    min-width: 44px;
+    min-height: 44px;
     background: transparent;
     border: none;
     cursor: pointer;
@@ -418,7 +425,16 @@ nav {
     .nav-links.mobile-menu a {
         font-size: 1.1rem;
         width: 100%;
-        display: block;
+        /* WCAG 2.5.5 / project mobile gate: tap target must be >=44px.
+           `display: block` alone sized the target to the TEXT LINE BOX (~21px),
+           so a tap that landed on the space around a link did nothing. The
+           `li` padding + divider made each entry LOOK like a full-width row
+           while only the glyphs actually responded -- which reads as "the
+           nav links don't work" on a phone. min-height + flex centring makes
+           the whole row tappable without moving anything visually. */
+        display: flex;
+        align-items: center;
+        min-height: 44px;
     }
     
     body > header {

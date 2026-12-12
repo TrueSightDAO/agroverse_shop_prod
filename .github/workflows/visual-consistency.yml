@@ -37,7 +37,10 @@ jobs:
         run: npm run sitemap:check
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        # webkit is required: the KAN-234 webview guard must be proven on the
+        # engine iOS in-app webviews ACTUALLY run (WebKit), not just Chromium
+        # wearing an iPhone user-agent string. A label is not evidence.
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Run Playwright against deployed beta
         run: npm test

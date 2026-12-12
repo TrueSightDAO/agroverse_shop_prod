@@ -85,6 +85,16 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
          inside it is hidden too, so an error placed there is unreadable
          exactly when it matters most. -->
     <p id="wl-auth-error" class="wl-error" role="alert" aria-live="polite" style="display:none"></p>
+    <!-- In-app webview guard (KAN-234). Lives OUTSIDE #wl-auth-form for the
+         same reason the errors do: it REPLACES the form, so nesting it would
+         hide the explanation along with the form. -->
+    <div id="wl-auth-webview" class="wl-verify-state" style="display:none">
+      <div class="wl-verify-icon">&#128279;</div>
+      <p>Open this page in your normal browser to continue.</p>
+      <p class="wl-drop-hint">You're viewing this inside an app (Gmail, Instagram, Facebook and similar).
+      Browsers built into apps can't keep your sign-in, so we haven't started one here.
+      Tap the menu and choose "Open in Safari" or "Open in Chrome".</p>
+    </div>
     <div id="wl-verify-state" class="wl-verify-state" style="display:none">
       <div class="wl-verify-icon">&#9993;</div>
       <p id="wl-verify-msg"></p>

@@ -15,11 +15,11 @@
 .wl-section-header h2 { font-family: 'Playfair Display', serif; font-size: 1.5em; color: #3b3333; margin: 0; }
 
 .wl-label { display: block; font-weight: 600; font-size: 0.85em; margin-bottom: 4px; color: #4d4d4d; }
-.wl-input { width: 100%; padding: 10px 14px; border: 1px solid #d0c8bc; border-radius: 6px; font-size: 1em; font-family: 'Open Sans', sans-serif; color: #3b3333; box-sizing: border-box; margin-bottom: 12px; transition: border-color 0.2s; }
+.wl-input { width: 100%; padding: 10px 14px; border: 1px solid #d0c8bc; border-radius: 6px; font-size: max(16px, 1em); font-family: 'Open Sans', sans-serif; color: #3b3333; box-sizing: border-box; margin-bottom: 12px; transition: border-color 0.2s; }
 .wl-input:focus { border-color: #8B7355; outline: none; }
 .wl-select { width: 100%; padding: 10px 14px; border: 1px solid #d0c8bc; border-radius: 6px; font-size: 1em; font-family: 'Open Sans', sans-serif; color: #3b3333; background: #fff; margin-bottom: 12px; box-sizing: border-box; }
 
-.wl-btn { padding: 10px 24px; border-radius: 6px; font-size: 0.95em; font-family: 'Open Sans', sans-serif; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
+.wl-btn { padding: 10px 24px; border-radius: 6px; min-height: 44px; font-size: 0.95em; font-family: 'Open Sans', sans-serif; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
 .wl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .wl-btn-primary { background: #5a4e3c; color: #fff; }
 .wl-btn-primary:hover:not(:disabled) { background: #6b5e4a; }

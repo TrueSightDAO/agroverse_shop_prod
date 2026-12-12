@@ -38,9 +38,33 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      // The WebKit-only guard spec must NOT run here: it asserts
+      // navigator.vendor === 'Apple Computer, Inc.', which is false on Chromium
+      // by definition. Without this ignore it is collected by BOTH projects and
+      // fails CI on the default engine.
+      testIgnore: /kan-234-webview-webkit\.spec\.ts/,
       use: { 
         ...devices['Desktop Chrome'],
         // Default to headless mode unless HEADED=true is explicitly set
+        headless: process.env.HEADED !== 'true',
+      },
+    },
+    {
+      // Genuine WebKit ENGINE coverage for the auth / mobile-gate spec only.
+      //
+      // Scoped on purpose. The other 28 specs drive the LIVE beta site and are
+      // not network-stubbed, so running them under a second engine would fail
+      // for reasons that have nothing to do with this change. This spec stubs
+      // Edgar with page.route, so it is engine-agnostic by construction.
+      //
+      // Why it matters: the device tests in this spec override the USER AGENT,
+      // so a "mobile Safari" test can run on Chromium and look green while the
+      // label lies. This project makes the engine real, and the spec asserts
+      // navigator.vendor to prove it -- a value a UA override cannot fake.
+      name: 'webkit-auth',
+      testMatch: /kan-234-webview-webkit\.spec\.ts/,
+      use: {
+        ...devices['iPhone 13'],
         headless: process.env.HEADED !== 'true',
       },
     },

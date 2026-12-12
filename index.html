@@ -691,7 +691,12 @@
         
         .products-section h2 {
             font-family: var(--font-heading);
-            font-size: 56px;
+            /* clamp so the longest word ("Regeneration") never exceeds the content box.
+               At 360px a fixed 56px needed 346px inside a 296px box, overflowing the
+               viewport by 18px and creating horizontal scroll. Desktop is unchanged
+               because the 3.5rem ceiling still resolves to 56px at >=800px. */
+            font-size: clamp(1.75rem, 7vw, 3.5rem);
+            overflow-wrap: break-word;
             color: var(--color-primary);
             margin-bottom: 1rem;
         }

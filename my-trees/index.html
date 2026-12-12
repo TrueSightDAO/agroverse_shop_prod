@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<title>My Trees | Agroverse</title>
+<meta content="View the cacao trees you have sponsored through Agroverse" name="description"/>
+<link href="../assets/images/logo/favicon-192x192.jpeg" rel="icon" type="image/jpeg" sizes="192x192"/>
+<link href="../assets/images/logo/favicon-32x32.jpeg" rel="icon" type="image/jpeg" sizes="32x32"/>
+<link href="../assets/images/logo/favicon-32x32.jpeg" rel="shortcut icon" type="image/jpeg"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet"/>
+<link href="../css/navigation.css" rel="stylesheet"/>
+<style>
+:root {
+  --color-primary: #3b3333;
+  --color-secondary: #4d4d4d;
+  --color-text: #3b3333;
+  --color-text-light: #756F63;
+  --color-bg: #ffffff;
+  --color-bg-light: #f7f7f7;
+  --color-accent: #8b6f47;
+  --font-heading: 'Playfair Display', serif;
+  --font-body: 'Open Sans', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  line-height: 1.6;
+  background-color: var(--color-bg);
+}
+
+.my-trees-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+}
+
+.my-trees-header { text-align: center; margin-bottom: 36px; }
+
+.my-trees-header h1 {
+  font-family: var(--font-heading);
+  font-size: 2.2rem;
+  margin-bottom: 10px;
+  color: var(--color-primary);
+}
+
+.my-trees-header p {
+  color: var(--color-text-light);
+  font-size: 1rem;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ---- email lookup form ---- */
+.lookup-form {
+  background: var(--color-bg-light);
+  border: 1px solid #e4e0d8;
+  border-radius: 10px;
+  padding: 24px 20px;
+  margin-bottom: 32px;
+}
+
+.lookup-form label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+  color: var(--color-primary);
+}
+
+.lookup-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* 16px minimum prevents iOS zoom-on-focus */
+.lookup-row input[type="email"] {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  padding: 13px 14px;
+  border: 1px solid #cfc9be;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-text);
+  min-height: 48px;
+}
+
+.lookup-row input[type="email"]:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* 44px+ tap target */
+.lookup-row button {
+  flex: 0 0 auto;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 13px 26px;
+  min-height: 48px;
+  min-width: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.lookup-row button:hover:not(:disabled) { background: #000; }
+.lookup-row button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.form-hint {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+}
+
+/* ---- linked-device bar ---- */
+.device-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--color-bg-light);
+  border: 1px solid #e4e0d8;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  font-size: 0.9rem;
+  color: var(--color-secondary);
+}
+
+.device-bar strong { color: var(--color-primary); }
+
+/* A class-level display rule beats the [hidden] UA style, which would leave the
+   bar on screen after "Use a different email". Restore the attribute's meaning. */
+.device-bar[hidden],
+.lookup-form[hidden] {
+  display: none;
+}
+
+/* Text-style control: keeps the 44px tap target without looking like a
+   second primary button competing with the grid below it. */
+.link-btn {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 8px;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn:hover { color: var(--color-primary); }
+
+.state-actions { margin-top: 16px; }
+
+/* ---- states ---- */
+.state-box {
+  border-radius: 10px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--color-bg-light);
+  border: 1px solid #e4e0d8;
+}
+
+.state-box h2 {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+  color: var(--color-primary);
+}
+
+.state-box p { color: var(--color-text-light); }
+.state-box.is-error { background: #fdf3f2; border-color: #e8c4bf; }
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 16px;
+  border: 3px solid #e4e0d8;
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- tree cards ---- */
+.trees-summary {
+  margin-bottom: 20px;
+  font-size: 0.95rem;
+  color: var(--color-text-light);
+}
+
+.trees-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* Full-width on narrow screens so a 360px phone never overflows */
+@media (max-width: 400px) {
+  .trees-grid { grid-template-columns: 1fr; }
+  .my-trees-container { padding: 24px 14px 48px; }
+  .my-trees-header h1 { font-size: 1.75rem; }
+}
+
+.tree-card {
+  border: 1px solid #e4e0d8;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-card-photo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-bg-light);
+  display: block;
+}
+
+.tree-card-photo-placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--color-bg-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-light);
+  font-size: 0.85rem;
+}
+
+.tree-card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+
+.tree-card h3 {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+  color: var(--color-primary);
+}
+
+.tree-location {
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin-bottom: 12px;
+}
+
+.tree-facts { list-style: none; margin-bottom: 16px; font-size: 0.88rem; }
+.tree-facts li { margin-bottom: 6px; color: var(--color-secondary); }
+.tree-facts strong { color: var(--color-primary); }
+
+.tree-guardian {
+  background: var(--color-bg-light);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  color: var(--color-primary);
+  margin-bottom: 14px;
+}
+
+.tree-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.tree-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.tree-actions a.secondary {
+  background: transparent;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+<div id="site-nav"></div>
+<script src="/js/shared-chrome.js"></script>
+<div class="mobile-menu-overlay"></div>
+
+<main class="my-trees-container">
+  <div class="my-trees-header">
+    <h1>My Trees</h1>
+    <p>The cacao trees you have sponsored. Each one is traced back to the farm and the family that grows it.</p>
+  </div>
+
+  <!-- Shown only when this browser has not yet been verified. -->
+  <form class="lookup-form" id="my-trees-form" novalidate hidden>
+    <label for="my-trees-email">Email address used at checkout</label>
+    <div class="lookup-row">
+      <input
+        autocomplete="email"
+        id="my-trees-email"
+        inputmode="email"
+        name="email"
+        placeholder="you@example.com"
+        type="email"
+        required
+      />
+      <button id="my-trees-submit" type="submit">Verify this browser</button>
+    </div>
+    <p class="form-hint">We email you a link to confirm this is your browser. Use the exact address you gave at checkout &mdash; if you used a different one, verify that one instead.</p>
+  </form>
+
+  <!-- Shown when this browser is already linked to an email. -->
+  <div class="device-bar" id="my-trees-device" hidden>
+    <span class="device-bar-text">
+      Showing trees for <strong id="my-trees-device-email"></strong>
+    </span>
+    <button class="link-btn" id="my-trees-switch" type="button">Use a different email</button>
+  </div>
+
+  <div aria-live="polite" id="my-trees-results">
+    <div class="state-box" role="status">
+      <div class="spinner"></div>
+      <h2>Loading your trees&hellip;</h2>
+    </div>
+  </div>
+</main>
+
+<script src="../js/config.js"></script>
+<script src="https://unpkg.com/@truesight_dao/dao-client@1.1.0-rc.4/dist/dao-client.min.js"></script>
+<script src="../js/my-trees.js"></script>
+</body>
+</html>
