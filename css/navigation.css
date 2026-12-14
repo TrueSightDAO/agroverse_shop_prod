@@ -30,6 +30,18 @@ nav {
     width: auto;
 }
 
+/* KAN-232 mobile gate: the .logo anchor measured 28.19x47.59 and 43.0x68.59 on
+   iPhone 13 — TALL enough, but NARROWER than 44px. Because the anchor's width is
+   driven by the image's intrinsic size, the tap target shrinks with the artwork.
+   Give the anchor its own box so the hit area is device-sized, not image-sized. */
+.logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+
 .nav-links {
     display: flex;
     gap: 2rem;
@@ -45,8 +57,64 @@ nav {
     transition: color 0.3s;
 }
 
+/* ---- KAN-232 mobile gate: 44px tap targets --------------------------------
+   These live in navigation.css, NOT catalog-snippet-cards.css, because
+   index.html links this sheet (line 33) and does NOT link the catalog one --
+   a rule over there is dead weight on the shop homepage. The homepage's
+   add-to-cart buttons also carry an INLINE style that sets padding/width but
+   never min-height, so a stylesheet min-height wins without !important.
+   Measured before: button 278x39.0, nav links 22px tall. */
+
+.add-to-cart-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 768px) {
+    /* Mobile menu links measured 22px tall (no padding at all on .nav-links a).
+       Use min-height + flex centring so the glyphs keep their size and only the
+       target grows. */
+    .nav-links.mobile-menu a,
+    .nav-links.mobile-menu li {
+        min-height: 44px;
+    }
+
+    .nav-links.mobile-menu a {
+        display: flex;
+        align-items: center;
+        /* KAN-232: min-height alone left short labels too narrow ("Blog" measured
+           35x44). These are full-width vertical menu rows, so fill the row. */
+        width: 100%;
+        min-width: 44px;
+    }
+
+    .nav-links.mobile-menu li {
+        width: 100%;
+    }
+}
+
 .nav-links a:hover {
     color: var(--color-secondary, #4d4d4d);
+}
+
+/* KAN-232: product-card image links. The anchor is display:inline wrapping a
+   display:block <img>, so the anchor's own box collapsed to a ~22px line box
+   while the 313px image overflowed it. The image was still clickable (it is a
+   descendant), but the measured hit area was 22px. display:block makes the
+   anchor's box match the image -- no visual change. */
+/* KAN-232: a link that is the ONLY child of its paragraph is a standalone CTA,
+   not inline prose ("View all shipments" measured 137x19). Genuine inline links
+   keep their exemption -- this selector deliberately cannot match them. */
+p > a:only-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.product-card > a {
+    display: block;
 }
 
 /* Mobile Hamburger Menu Toggle */

@@ -987,6 +987,14 @@
             color: white;
             text-decoration: none;
             transition: opacity 0.3s;
+            /* KAN-232: these measured 22px tall. No .css file owns .footer-links
+               (it is styled right here), so the fix has to live here too. */
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            /* KAN-232: min-height alone left SHORT labels too narrow -- "Blog"
+               measured 35x44. The gate is >=44 in BOTH axes. */
+            min-width: 44px;
         }
         
         .footer-links a:hover {

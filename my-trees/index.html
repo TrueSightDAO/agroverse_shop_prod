@@ -273,6 +273,45 @@ body {
   margin-bottom: 14px;
 }
 
+/* KAN-239 naming control. Tap targets >=44px and 16px inputs so iOS does
+   not zoom on focus (standing mobile UAT, KAN-232). */
+.tree-guardian-edit { margin-bottom: 14px; }
+.tree-guardian-edit .guardian-edit-toggle {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.guardian-form { margin-top: 4px; display: flex; flex-direction: column; gap: 8px; }
+.guardian-form label { font-size: 0.9rem; font-weight: 700; color: var(--color-primary); }
+.guardian-form input.guardian-name {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid #cfcfcf;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.guardian-form .guardian-save {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: #fff;
+  cursor: pointer;
+}
+.guardian-form .guardian-save:disabled { opacity: 0.6; cursor: default; }
+.guardian-msg { font-size: 0.85rem; margin: 0; }
+.guardian-msg.is-error { color: #b00020; }
+.guardian-msg.is-ok { color: #1b7f3b; }
+
 .tree-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 
 .tree-actions a {

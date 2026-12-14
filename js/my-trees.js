@@ -427,6 +427,7 @@
             factRow('Minted', tree.minted_at) +
           '</ul>' +
           guardian +
+          guardianEditor(qrId, tree.guardian_name || '') +
           (actions.length ? '<div class="tree-actions">' + actions.join('') + '</div>' : '') +
         '</div>' +
       '</article>'
@@ -445,6 +446,7 @@
         (count === 1 ? ' tree sponsored' : ' trees sponsored') + '</p>' +
       '<div class="trees-grid">' + trees.map(treeCard).join('') + '</div>'
     );
+    wireGuardianEditors();
   }
 
   // ---- view switching ----------------------------------------------------
@@ -479,6 +481,163 @@
     linkIntroState('');
   }
 
+
+  // ---- naming a tree (KAN-239) -------------------------------------------
+  //
+  // Consumer-facing: the visitor is a buyer, not a governor. No override
+  // field, no DAO vocabulary. Identity is the browser's own keypair -- Edgar
+  // reads the address out of the signed payload and compares it to the
+  // tree's owner, so this page never takes the visitor's word for who they are.
+
+  var TAG_RE = /\[[A-Za-z][A-Za-z ]*EVENT\]/i;
+
+  function setGuardianMsg(el, text, kind) {
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'guardian-msg' + (kind ? ' is-' + kind : '');
+  }
+
+  function guardianErrorMessage(status, body) {
+    if (status === 403) return "This tree isn't linked to your email yet.";
+    if (status === 401) return 'We could not verify this browser. Try "Verify this browser" again.';
+    if (body && typeof body.error === 'string' && !TAG_RE.test(body.error)) return body.error;
+    return 'We could not save the name just now. Please try again.';
+  }
+
+  function guardianEditor(qrId, currentName) {
+    var id = 'g-name-' + qrId;
+    return (
+      '<div class="tree-guardian-edit" data-qr="' + escapeHtml(qrId) + '">' +
+        '<button type="button" class="link-btn guardian-edit-toggle">' +
+          (currentName ? 'Change the name' : 'Name this tree') +
+        '</button>' +
+        '<div class="guardian-form" hidden>' +
+          '<label for="' + escapeHtml(id) + '">Who is this tree for?</label>' +
+          '<input id="' + escapeHtml(id) + '" class="guardian-name" type="text" ' +
+            'maxlength="80" autocomplete="off" ' +
+            'placeholder="A name, or a dedication" ' +
+            'value="' + escapeHtml(currentName || '') + '">' +
+          '<button type="button" class="guardian-save">Save name</button>' +
+          '<div class="guardian-msg" role="status" aria-live="polite"></div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  async function saveGuardianName(qrId, rawName, msgEl, btn) {
+    var name = (rawName || '').trim();
+    if (!name) return setGuardianMsg(msgEl, 'Please enter a name first.', 'error');
+    if (TAG_RE.test(name)) {
+      return setGuardianMsg(msgEl, 'Please remove the square-bracket tag from the name.', 'error');
+    }
+    var client = getClient();
+    if (!client) return setGuardianMsg(msgEl, 'Saving is not available in this browser.', 'error');
+
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Saving\u2026';
+    setGuardianMsg(msgEl, '', '');
+
+    try {
+      var signed = await client.sign('QR CODE UPDATE EVENT', {
+        'QR Code': qrId,
+        'Tree Guardian Name': name,
+        Timestamp: new Date().toISOString()
+      });
+      var fd = new FormData();
+      fd.append('text', signed.shareText);
+      var res = await fetch(EDGAR_BASE + '/dao/submit_contribution', { method: 'POST', body: fd });
+      var body = await res.json().catch(function () { return {}; });
+      btn.disabled = false;
+      btn.textContent = label;
+      if (!body || body.signature_verification !== 'success') {
+        return setGuardianMsg(msgEl, guardianErrorMessage(res.status, body), 'error');
+      }
+      // Deliberately NOT re-rendering from the cache: Edgar regenerates it
+      // asynchronously, so an immediate re-read would show the OLD name and
+      // look like the save failed. The next visit reflects it.
+      setGuardianMsg(msgEl, 'Saved \u2014 this tree is now named \u201c' + name + '\u201d.', 'ok');
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = label;
+      setGuardianMsg(msgEl, 'Could not reach the server. Please try again.', 'error');
+    }
+  }
+
+  function wireGuardianEditors() {
+    if (!results || results._guardianWired) return;
+    results._guardianWired = true;
+    results.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+
+      var toggle = t.closest('.guardian-edit-toggle');
+      if (toggle) {
+        var box = toggle.closest('.tree-guardian-edit');
+        var f = box && box.querySelector('.guardian-form');
+        if (f) {
+          f.hidden = !f.hidden;
+          if (!f.hidden) {
+            var inp = f.querySelector('.guardian-name');
+            if (inp) inp.focus();
+          }
+        }
+        return;
+      }
+
+      var save = t.closest('.guardian-save');
+      if (save) {
+        var host = save.closest('.tree-guardian-edit');
+        if (!host) return;
+        saveGuardianName(
+          host.getAttribute('data-qr'),
+          host.querySelector('.guardian-name').value,
+          host.querySelector('.guardian-msg'),
+          save
+        );
+      }
+    });
+  }
+
+  // ---- signed lookup -----------------------------------------------------
+
+  async function fetchTreesHash(email) {
+    var client = getClient();
+    if (!client) return { ok: false, error: 'client_unavailable' };
+    try {
+      var signed = await client.sign('MY TREES LOOKUP EVENT', {
+        Email: email,
+        Timestamp: new Date().toISOString()
+      });
+      var fd = new FormData();
+      fd.append('text', signed.shareText);
+      // Sent alongside the signature purely so this page keeps working against
+      // an Edgar that predates the signed-lookup change: the old route reads
+      // this field, the new route ignores it and trusts only the signature.
+      // Makes the two deploys order-independent instead of a hard cutover.
+      fd.append('email', email);
+      var res = await fetch(EDGAR_BASE + '/dao/my-trees-hash', { method: 'POST', body: fd });
+      if (res.status === 503) return { ok: false, status: 503 };
+      var body = await res.json().catch(function () { return {}; });
+      if (!res.ok) return { ok: false, status: res.status, error: body && body.error };
+      return { ok: true, token: body.token, cachePath: body.cache_path };
+    } catch (err) {
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  function lookupErrorMessage(result) {
+    if (result.status === 401) {
+      return 'We could not verify this browser. Try "Verify this browser" again.';
+    }
+    if (result.status === 403) {
+      return 'That email is not verified yet. Use the exact address from your receipt \u2014 dots and +tags count.';
+    }
+    if (result.error === 'network') {
+      return 'Could not reach the server. Please check your connection and try again.';
+    }
+    return 'We could not complete the lookup (error ' + (result.status || 'unknown') + ').';
+  }
   // ---- lookup ------------------------------------------------------------
 
   async function lookup(email) {
@@ -487,27 +646,20 @@
     // 1. email -> blind-index token (Edgar)
     var token, cachePath;
     try {
-      var res = await fetch(EDGAR_BASE + '/dao/my-trees-hash', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      });
-      if (res.status === 503) {
-        unavailableState();
+      // SIGNED, not a bare {"email"}: Edgar reads the address out of the
+      // signed payload and ignores the claim, so a stranger cannot ask for
+      // someone else's trees.
+      var hashRes = await fetchTreesHash(email);
+      if (!hashRes.ok) {
+        if (hashRes.status === 503) {
+          unavailableState();
+          return;
+        }
+        errorState(lookupErrorMessage(hashRes));
         return;
       }
-      if (!res.ok) {
-        var msg = 'We could not complete the lookup (error ' + res.status + ').';
-        var body = await res.json().catch(function () {
-          return {};
-        });
-        if (body && body.error) msg = body.error;
-        errorState(msg);
-        return;
-      }
-      var parsed = await res.json();
-      token = parsed && parsed.token;
-      cachePath = parsed && parsed.cache_path;
+      token = hashRes.token;
+      cachePath = hashRes.cachePath;
       if (!token) {
         errorState('The lookup returned an unexpected response.');
         return;

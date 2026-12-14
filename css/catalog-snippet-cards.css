@@ -112,6 +112,14 @@
 .catalog-snippet-card__actions .add-to-cart-btn {
   width: 100%;
   box-sizing: border-box;
+  /* KAN-232 mobile gate: this measured 248x39.0 on an iPhone 13 at 360px.
+     padding 0.65rem + font-size 0.95rem lands ~5px under the 44px minimum.
+     Pin the height instead of nudging padding, so the target stays device-sized
+     regardless of font metrics. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.65rem 1rem;
   font-size: 0.95rem;
   font-weight: 700;
