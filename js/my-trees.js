@@ -434,18 +434,85 @@
     );
   }
 
+  // ---- awaiting a tree (KAN-276, design Stage 1) --------------------------
+  //
+  // A SOLD QR code that was never linked to a tree is NOT a tree -- it must
+  // never be rendered as one (build_trees_index.py keeps it out of trees[] for
+  // exactly that reason). It still belongs to its buyer, so it appears here
+  // instead, as a separate card that offers the naming control. Naming is what
+  // triggers the tree match, so this card is the way out of the deadlock: the
+  // buyer could not be asked to name a tree that was never linked.
+  //
+  // No ownership check is repeated here. The save goes through the same
+  // guardianEditor()/wireGuardianEditors() path as a linked tree, and Edgar
+  // re-checks col L against the signer's email on the way in.
+
+  function pendingCard(item) {
+    var qrId = item.qr_id || '';
+    var location = [item.state, item.country].filter(Boolean).join(', ');
+
+    return (
+      '<article class="tree-card is-pending">' +
+        '<div class="tree-card-body">' +
+          '<h3>' + escapeHtml(item.farm || 'Your cacao purchase') + '</h3>' +
+          (location ? '<div class="tree-location">' + escapeHtml(location) + '</div>' : '') +
+          '<ul class="tree-facts">' +
+            factRow('QR code', qrId) +
+            factRow('Status', item.status) +
+            factRow('Purchased', item.purchased_at) +
+          '</ul>' +
+          '<p class="pending-blurb">Give this tree a guardian name and we\u2019ll ' +
+            'match it to a newly planted cacao tree next to your others.</p>' +
+          guardianEditor(qrId, '') +
+          (item.scan_target
+            ? '<div class="tree-actions">' +
+                '<a class="secondary" href="' + escapeHtml(item.scan_target) +
+                '" rel="noopener" target="_blank">View provenance</a>' +
+              '</div>'
+            : '') +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function pendingSection(pending) {
+    if (!pending.length) return '';
+    return (
+      '<section class="pending-section">' +
+        '<h2 class="pending-heading">Awaiting a tree \ud83c\udf31</h2>' +
+        '<p class="pending-intro">These purchases are waiting to be matched to a ' +
+          'newly planted cacao tree. Naming a guardian is what starts the match.</p>' +
+        '<div class="trees-grid">' + pending.map(pendingCard).join('') + '</div>' +
+      '</section>'
+    );
+  }
+
   function renderTrees(payload, email) {
     var trees = Array.isArray(payload && payload.trees) ? payload.trees : [];
-    if (!trees.length) {
+    var pending = Array.isArray(payload && payload.pending) ? payload.pending : [];
+
+    // Only genuinely empty when there is nothing in EITHER list. A buyer whose
+    // purchases are all awaiting a tree has real holdings -- showing "No trees
+    // linked to this email yet" to them is the bug this section exists to fix.
+    if (!trees.length && !pending.length) {
       emptyState(email);
       return;
     }
-    var count = trees.length;
-    setState(
-      '<p class="trees-summary">' + count +
-        (count === 1 ? ' tree sponsored' : ' trees sponsored') + '</p>' +
-      '<div class="trees-grid">' + trees.map(treeCard).join('') + '</div>'
-    );
+
+    var parts = [];
+    if (trees.length) {
+      var count = trees.length;
+      parts.push(
+        '<p class="trees-summary">' + count +
+          (count === 1 ? ' tree sponsored' : ' trees sponsored') + '</p>'
+      );
+      parts.push('<div class="trees-grid">' + trees.map(treeCard).join('') + '</div>');
+    }
+    if (pending.length) {
+      parts.push(pendingSection(pending));
+    }
+
+    setState(parts.join(''));
     wireGuardianEditors();
   }
 
