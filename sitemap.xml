@@ -622,4 +622,12 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <!-- Farms & Trees map -->
+  <url>
+    <loc>https://agroverse.shop/map/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
 </urlset>
