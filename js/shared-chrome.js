@@ -21,6 +21,7 @@
     '      <li><a href="' + homeHref + '">Home</a></li>' +
     '      <li><a href="' + productsHref + '">Products</a></li>' +
     '      <li><a href="/cacao-journeys/">Cacao Journeys</a></li>' +
+    '      <li><a href="/map/">Farms &amp; Trees</a></li>' +
     '      <li><a href="/my-trees/">My Trees</a></li>' +
 '      <li><a href="/blog/">Blog</a></li>' +
 '      <li><a href="/white-label/">White Label</a></li>' +
@@ -40,6 +41,7 @@
     '      <li><a href="/#mission">Mission</a></li>' +
     '      <li><a href="/#products">Products</a></li>' +
     '      <li><a href="/#farmers">Farms</a></li>' +
+    '      <li><a href="/map/">Farms &amp; Trees Map</a></li>' +
     '      <li><a href="/#shipments">Shipments</a></li>' +
     '      <li><a href="/blog/">Blog</a></li>' +
     '      <li><a href="/partners/">Partners</a></li>' +

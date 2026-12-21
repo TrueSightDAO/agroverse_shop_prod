@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Where Our Cacao Grows &amp; Trees Are Planted | Agroverse</title>
+<meta content="A live map of the Brazilian cacao farms Agroverse partners with and the trees planted in the Amazon Rainforest with every bag sold." name="description"/>
+<link href="https://www.agroverse.shop/map/" rel="canonical"/>
+<meta content="website" property="og:type"/>
+<meta content="https://www.agroverse.shop/map/" property="og:url"/>
+<meta content="Where Our Cacao Grows &amp; Trees Are Planted | Agroverse" property="og:title"/>
+<meta content="Every bag of Agroverse cacao plants a tree in the Amazon Rainforest. See our partner farms and every tree planted so far." property="og:description"/>
+<meta content="https://www.agroverse.shop/cacao-journeys/brazilian-path/assets/images/brazilian-rainforest.jpg" property="og:image"/>
+<meta content="summary_large_image" property="twitter:card"/>
+<meta content="Where Our Cacao Grows &amp; Trees Are Planted | Agroverse" property="twitter:title"/>
+<meta content="Every bag of Agroverse cacao plants a tree in the Amazon Rainforest. See our partner farms and every tree planted so far." property="twitter:description"/>
+<meta content="https://www.agroverse.shop/cacao-journeys/brazilian-path/assets/images/brazilian-rainforest.jpg" property="twitter:image"/>
+<link href="/assets/images/logo/favicon-192x192.jpeg" rel="icon" sizes="192x192" type="image/jpeg"/>
+<link href="/assets/images/logo/favicon-32x32.jpeg" rel="icon" sizes="32x32" type="image/jpeg"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&amp;family=Open+Sans:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="/css/navigation.css" rel="stylesheet"/>
+<link crossorigin="" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" rel="stylesheet"/>
+<style>
+  :root {
+    --color-primary: #3b3333;
+    --color-text: #3b3333;
+    --color-text-light: #756F63;
+    --color-bg: #ffffff;
+    --color-bg-light: #f7f7f7;
+    --farm: #7b4a2a;
+    --tree: #2e7d32;
+    --font-heading: 'Playfair Display', serif;
+    --font-body: 'Open Sans', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font-body); color: var(--color-text); line-height: 1.6; background: var(--color-bg); }
+  .map-hero { text-align: center; padding: 2.5rem 1.25rem 1.25rem; max-width: 820px; margin: 0 auto; }
+  .map-hero h1 { font-family: var(--font-heading); font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.2; margin-bottom: 0.75rem; }
+  .map-hero p { color: var(--color-text-light); font-size: 1.05rem; }
+  .stats { display: flex; justify-content: center; gap: 2.5rem; flex-wrap: wrap; padding: 0.5rem 1rem 1.25rem; }
+  .stat { text-align: center; }
+  .stat .v { display: block; font-family: var(--font-heading); font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
+  .stat .v.tree { color: var(--tree); }
+  .stat .v.farm { color: var(--farm); }
+  .stat .l { font-size: 0.85rem; color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.05em; }
+  .map-wrap { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.75rem; background: var(--color-bg-light);
+            border-radius: 10px 10px 0 0; padding: 0.7rem 1rem; font-size: 0.92rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .sw-farm { width: 16px; height: 16px; border-radius: 50%; background: var(--farm); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--farm); }
+  .sw-tree { min-width: 26px; height: 20px; border-radius: 10px; background: var(--tree); color: #fff; font-size: 11px; font-weight: 700;
+             display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+  #farm-map { height: min(70vh, 640px); min-height: 420px; border-radius: 0 0 10px 10px; border: 1px solid #e6e6e6; border-top: 0; }
+  .map-note { font-size: 0.85rem; color: var(--color-text-light); text-align: center; padding: 0.6rem 1rem 0; }
+  .farm-dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(123,74,42,0.85); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
+  .tree-badge { position: absolute; background: var(--tree); color: #fff; font: 700 12px/20px var(--font-body); height: 20px; min-width: 26px;
+                padding: 0 6px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); text-align: center; white-space: nowrap; }
+  .region-pill { position: absolute; transform: translate(-50%, -50%); background: rgba(123,74,42,0.95); color: #fff; border: 3px solid #fff;
+                 border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.35); white-space: nowrap; cursor: pointer;
+                 font: 13px/1.35 var(--font-body); text-align: center; }
+  .region-pill b { font-family: var(--font-heading); font-size: 15px; }
+  .region-pill .rt { display: inline-block; margin-top: 4px; background: var(--tree); border-radius: 10px; padding: 1px 9px; font-weight: 700; }
+  .leaflet-popup-content { margin: 12px 14px; min-width: 210px; font-family: var(--font-body); }
+  .pop h3 { font-family: var(--font-heading); font-size: 1.1rem; margin-bottom: 0.15rem; }
+  .pop .loc { color: var(--color-text-light); font-size: 0.85rem; margin-bottom: 0.5rem; }
+  .pop .facts { font-size: 0.9rem; margin-bottom: 0.6rem; }
+  .pop .facts b.t { color: var(--tree); }
+  .pop a { display: block; font-size: 0.9rem; color: var(--color-primary); font-weight: 700; margin-top: 0.25rem; }
+  .story { max-width: 820px; margin: 2rem auto 0; padding: 0 1.25rem 3rem; }
+  .story h2 { font-family: var(--font-heading); font-size: 1.6rem; margin: 1.75rem 0 0.6rem; }
+  .story p { margin-bottom: 0.9rem; }
+  .story ul { margin: 0 0 1rem 1.25rem; }
+  .story li { margin-bottom: 0.4rem; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+  .cta { display: inline-block; padding: 0.7rem 1.2rem; border-radius: 6px; background: var(--color-primary); color: #fff; text-decoration: none; font-weight: 700; }
+  .cta.alt { background: #fff; color: var(--color-primary); border: 2px solid var(--color-primary); }
+  @media (max-width: 600px) { .stats { gap: 1.5rem; } .stat .v { font-size: 1.8rem; } #farm-map { height: 62vh; } }
+</style>
+<script src="/js/google-analytics.js"></script>
+<script src="/js/facebook-pixel.js"></script>
+<script src="/js/facebook-pixel-events.js"></script>
+</head>
+<body>
+<div id="site-nav"></div>
+<script src="/js/shared-chrome.js"></script>
+
+<section class="map-hero">
+  <h1>Where our cacao grows &amp; where your trees are planted</h1>
+  <p>Every bag of Agroverse cacao plants a tree in the Amazon Rainforest. This map shows the Brazilian family farms we partner with and every tree planted so far, updated live from our tree-planting records.</p>
+</section>
+
+<div class="stats" aria-live="polite">
+  <div class="stat"><span class="v tree" id="stat-trees">—</span><span class="l">Trees planted</span></div>
+  <div class="stat"><span class="v farm" id="stat-farms">—</span><span class="l">Partner cacao farms</span></div>
+  <div class="stat"><span class="v" id="stat-sites">—</span><span class="l">Planting sites</span></div>
+</div>
+
+<div class="map-wrap">
+  <div class="legend" role="note">
+    <span><i class="sw-farm" aria-hidden="true"></i> Partner cacao farm (bigger circle = bigger farm)</span>
+    <span><i class="sw-tree" aria-hidden="true">12</i> Trees planted there</span>
+  </div>
+  <div id="farm-map" role="region" aria-label="Map of partner cacao farms and trees planted"></div>
+  <p class="map-note">Tap a region to zoom in, then tap a farm to see its story and tree records. Zoom in further to see individual trees.</p>
+</div>
+
+<section class="story">
+  <h2>How it works</h2>
+  <p>Our cacao comes from small family farms in two regions of Brazil: the cabruca forests of southern Bahia, where cacao grows under the native Atlantic Forest canopy, and the Transamazônica region of Pará, in the Amazon Rainforest.</p>
+  <ul>
+    <li><strong>Every bag funds a tree.</strong> Each retail pack carries a QR code. Scan it to follow your bag back to its farm and shipment, and to get updates when your tree is planted.</li>
+    <li><strong>Trees are planted in the Amazon.</strong> Most planting so far is with our partner farmers in Pará, restoring degraded land into cacao agroforest.</li>
+    <li><strong>Every tree is recorded.</strong> Each tree is photographed and geotagged when planted, and the records are public.</li>
+  </ul>
+  <div class="cta-row">
+    <a class="cta" href="/category/retail-packs/">Shop cacao</a>
+    <a class="cta alt" href="/my-trees/">Find my tree</a>
+    <a class="cta alt" href="https://truesight.me/sunmint/plots/" rel="noopener">See all tree records</a>
+    <a class="cta alt" href="/cacao-journeys/brazilian-path/">Travel the Brazilian Drift</a>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+
+<script crossorigin="" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/farms-data.js"></script>
+<script>
+(function () {
+  var SRC = 'https://raw.githubusercontent.com/TrueSightDAO/sunmint/main/';
+  var SUNMINT_PLOTS = 'https://truesight.me/sunmint/plots/';
+  // Farm pages that exist on agroverse.shop (folder names under /farms/).
+  var FARM_PAGES = ['cacau-na-veia-pacaje','cristo-rei-pacaje-para','fazenda-analuana-bahia','fazenda-bom-sucesso',
+    'fazenda-capelavelha-bahia','fazenda-clara-bahia','fazenda-cleide-para','fazenda-dona-rosa-para','fazenda-santa-ana-bahia',
+    'fazenda-santa-rosa-para','fazenda-sao-jorge-bahia','oscar-bahia','paulo-la-do-sitio-para','raimundo-geniza-para',
+    'rancho-maranta-para','santa-anna-fazenda-para','sitio-catarinense-para','sitio-torres-pacaja-para','vivi-jesus-do-deus-itacare'];
+  var REGION_ZOOM = 7;      // below this zoom, farms are grouped into one marker per region
+  var NEAR_FARM_M = 5000;   // trees within 5 km of a farm's plot are counted for that farm
+  var DETAIL_ZOOM = 11;     // zoom at which individual trees and plot outlines appear
+
+  function pageSlug(farmId, plotName) {
+    if (!farmId && /cristo rei/i.test(plotName || '')) farmId = 'cristo-rei-pacaje-para';
+    if (!farmId) return null;
+    if (FARM_PAGES.indexOf(farmId) >= 0) return farmId;
+    if (FARM_PAGES.indexOf(farmId + '-para') >= 0) return farmId + '-para';
+    return farmId;
+  }
+  function ringCentroid(coords) {
+    var r = coords[0], x = 0, y = 0;
+    for (var i = 0; i < r.length; i++) { x += r[i][0]; y += r[i][1]; }
+    return [y / r.length, x / r.length];
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function fmt(n) { return Number(n).toLocaleString('en-US'); }
+
+  var map = L.map('farm-map', { scrollWheelZoom: false }).setView([-9, -46], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  map.on('focus', function () { map.scrollWheelZoom.enable(); });
+
+  var detail = L.layerGroup(), farmLayer = L.layerGroup(), regionLayer = L.layerGroup();
+  function toggle(layer, on) { if (on && !map.hasLayer(layer)) layer.addTo(map); if (!on && map.hasLayer(layer)) map.removeLayer(layer); }
+  function syncLayers() {
+    var z = map.getZoom();
+    toggle(detail, z >= DETAIL_ZOOM); toggle(farmLayer, z >= REGION_ZOOM); toggle(regionLayer, z < REGION_ZOOM);
+  }
+  map.on('zoomend', syncLayers);
+  var REGIONS = {
+    para:  { label: 'Pará', sub: 'Amazon Rainforest' },
+    bahia: { label: 'Bahia', sub: 'Atlantic Forest' }
+  };
+  function regionOf(lat, lon) { if (lat < -20 || lat > 5) return null; return lon < -45 ? 'para' : 'bahia'; }
+
+  Promise.all([
+    fetch(SRC + 'plots/index.geojson?cb=' + Date.now()).then(function (r) { return r.json(); }),
+    fetch(SRC + 'trees/index.geojson?cb=' + Date.now()).then(function (r) { return r.json(); })
+  ]).then(function (res) { render(res[0].features || [], res[1].features || []); })
+    .catch(function () {
+      document.querySelector('.map-note').textContent = 'Tree records could not be loaded right now. Please refresh to try again.';
+      render([], []);
+    });
+
+  function render(plots, trees) {
+    var farms = {};   // slug -> {name, location, lat, lon, ha, trees, sunmintFarm}
+    var known = window.FARMS_DATA || {};
+    Object.keys(known).forEach(function (k) {
+      var f = known[k];
+      farms[k] = { slug: k, name: f.name, location: f.location, lat: f.lat, lon: f.lon, ha: 0, trees: 0, sunmintFarm: null };
+    });
+
+    var plotFarm = {};  // plot_id -> farm slug
+    plots.forEach(function (p) {
+      var q = p.properties || {}, slug = pageSlug(q.farm_id, q.name);
+      if (!slug) return;
+      plotFarm[q.plot_id] = slug;
+      if (!farms[slug]) {
+        if (!p.geometry || p.geometry.type !== 'Polygon') return;
+        var c = ringCentroid(p.geometry.coordinates);
+        farms[slug] = { slug: slug, name: (q.name || slug).replace(/\s*Plot \d+.*$/i, '').replace(/^Site /, ''), location: q.region || 'Pará, Brazil',
+                        lat: c[0], lon: c[1], ha: 0, trees: 0, sunmintFarm: null };
+      }
+      farms[slug].ha += Number(q.hectares || q.polygon_ha || 0);
+      if (q.farm_id && !farms[slug].sunmintFarm) farms[slug].sunmintFarm = q.farm_id;
+      if (p.geometry && p.geometry.type === 'Polygon') {
+        L.polygon(p.geometry.coordinates[0].map(function (xy) { return [xy[1], xy[0]]; }),
+          { color: '#7b4a2a', weight: 1.5, fillOpacity: 0.08 }).bindTooltip(esc(q.name)).addTo(detail);
+      }
+    });
+
+    // Assign trees to farms; trees far from any farm become their own planting site.
+    var sites = {}, total = 0;
+    trees.forEach(function (t) {
+      if (!t.geometry || t.geometry.type !== 'Point') return;
+      var q = t.properties || {}, lon = t.geometry.coordinates[0], lat = t.geometry.coordinates[1];
+      total++;
+      L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: '#2e7d32', fillOpacity: 0.95 })
+        .bindTooltip(esc(q.species || 'Tree') + (q.qr_code ? ' · adopted' : '')).addTo(detail);
+      var slug = plotFarm[q.nearest_plot_id];
+      if (slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M) { farms[slug].trees++; return; }
+      var key = (Math.round(lat * 10) / 10) + ',' + (Math.round(lon * 10) / 10);
+      if (!sites[key]) sites[key] = { lat: 0, lon: 0, n: 0 };
+      sites[key].lat += lat; sites[key].lon += lon; sites[key].n++;
+    });
+
+    var bounds = [], agg = {};
+    function addToRegion(lat, lon, farmsN, treesN) {
+      var r = regionOf(lat, lon); if (!r) return false;
+      if (!agg[r]) agg[r] = { farms: 0, trees: 0, pts: [] };
+      agg[r].farms += farmsN; agg[r].trees += treesN; agg[r].pts.push([lat, lon]); return true;
+    }
+    Object.keys(farms).forEach(function (k) {
+      var f = farms[k]; if (f.lat == null || f.lon == null) return;
+      var d = Math.round(Math.min(40, Math.max(14, 10 + 3.2 * Math.sqrt(f.ha || 1))));
+      var badge = f.trees ? '<div class="tree-badge" style="left:' + (d - 10) + 'px;top:-10px">' + fmt(f.trees) + '</div>' : '';
+      var icon = L.divIcon({ className: 'farm-icon', iconSize: [d, d], iconAnchor: [d / 2, d / 2], popupAnchor: [0, -d / 2],
+        html: '<div class="farm-dot" style="width:' + d + 'px;height:' + d + 'px"></div>' + badge });
+      var links = '';
+      if (FARM_PAGES.indexOf(k) >= 0) links += '<a href="/farms/' + k + '/">Meet the farmer &rarr;</a>';
+      if (f.trees && f.sunmintFarm) links += '<a href="' + SUNMINT_PLOTS + '?farm=' + encodeURIComponent(f.sunmintFarm) + '" rel="noopener">See the tree records &rarr;</a>';
+      var facts = (f.trees ? '<b class="t">' + fmt(f.trees) + ' trees planted</b>' : 'Cacao partner farm') +
+                  (f.ha ? ' · ~' + fmt(Math.round(f.ha * 10) / 10) + ' ha mapped' : '');
+      L.marker([f.lat, f.lon], { icon: icon, riseOnHover: true, zIndexOffset: f.trees ? 1000 : 0 })
+        .bindPopup('<div class="pop"><h3>' + esc(f.name) + '</h3><div class="loc">' + esc(f.location) + '</div><div class="facts">' + facts + '</div>' + links + '</div>')
+        .addTo(farmLayer);
+      addToRegion(f.lat, f.lon, 1, f.trees);
+      bounds.push([f.lat, f.lon]);
+    });
+
+    var siteCount = 0;
+    Object.keys(sites).forEach(function (k) {
+      var s = sites[k], lat = s.lat / s.n, lon = s.lon / s.n;
+      siteCount++;
+      var m = L.marker([lat, lon], { icon: L.divIcon({ className: 'farm-icon', iconSize: [26, 20], iconAnchor: [13, 10],
+          html: '<div class="tree-badge" style="left:0;top:0">' + fmt(s.n) + '</div>' }) })
+        .bindPopup('<div class="pop"><h3>Tree planting site</h3><div class="facts"><b class="t">' + fmt(s.n) + ' tree' + (s.n === 1 ? '' : 's') + ' planted</b></div>' +
+                   '<a href="' + SUNMINT_PLOTS + '" rel="noopener">See the tree records &rarr;</a></div>');
+      if (addToRegion(lat, lon, 0, s.n)) m.addTo(farmLayer); else m.addTo(map);
+    });
+
+    Object.keys(agg).forEach(function (r) {
+      var a = agg[r], lat = 0, lon = 0;
+      a.pts.forEach(function (p) { lat += p[0]; lon += p[1]; }); lat /= a.pts.length; lon /= a.pts.length;
+      var html = '<div class="region-pill"><b>' + REGIONS[r].label + '</b> &middot; ' + REGIONS[r].sub + '<br>' + a.farms + ' cacao farm' + (a.farms === 1 ? '' : 's') +
+                 (a.trees ? '<br><span class="rt">' + fmt(a.trees) + ' trees planted</span>' : '<br><span style="opacity:.85">Tap to explore</span>') + '</div>';
+      L.marker([lat, lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html: html }), keyboard: true, title: REGIONS[r].label })
+        .on('click', function () { map.fitBounds(a.pts, { padding: [50, 50], maxZoom: 9 }); })
+        .addTo(regionLayer);
+    });
+
+    var farmCount = Object.keys(farms).length;
+    var farmSites = Object.keys(farms).filter(function (k) { return farms[k].trees > 0; }).length;
+    document.getElementById('stat-trees').textContent = total ? fmt(total) : '—';
+    document.getElementById('stat-farms').textContent = fmt(farmCount);
+    document.getElementById('stat-sites').textContent = total ? fmt(farmSites + siteCount) : '—';
+    if (bounds.length) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
+    syncLayers();
+  }
+})();
+</script>
+<script src="/js/config.js"></script>
+<script src="/js/navigation.js"></script>
+<script src="/js/universal-nav.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/cart-ui.js"></script>
+<link href="/css/cart.css" rel="stylesheet"/>
+</body>
+</html>
