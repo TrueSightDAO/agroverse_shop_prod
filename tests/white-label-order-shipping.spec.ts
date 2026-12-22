@@ -105,7 +105,7 @@ test.describe('B3 — shipping rate re-quotes when quantity changes', () => {
     expect(weights.length, 'first quote fetched at qty=50').toBe(1);
     const firstWeight = weights[0];
 
-    await page.selectOption('#wl-order-qty', '500');
+    await page.selectOption('#wl-order-qty', '100');
 
     // The stale rate must not survive the qty change even for an instant --
     // this is the exact gap that let checkout proceed at the wrong price.
@@ -122,7 +122,7 @@ test.describe('B3 — shipping rate re-quotes when quantity changes', () => {
     await stubShippingRates(context, weights);
     await openOrderScreen(page, context);
 
-    await page.selectOption('#wl-order-qty', '500');
+    await page.selectOption('#wl-order-qty', '100');
     await page.waitForTimeout(400);
 
     expect(weights.length, 'no address on file yet -- must not call the rates API').toBe(0);

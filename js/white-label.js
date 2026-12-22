@@ -2,6 +2,9 @@
   'use strict';
 
   var EDGAR_BASE = 'https://edgar.truesight.me';
+  // Custom bars track (Gary 2026-12-22): $20/bar, small runs from 10 bars.
+  // Keep in step with js/products.js and the qty options in white-label/index.html.
+  var UNIT_PRICE = 20;
   // Kept in sync with js/config.js's GOOGLE_SCRIPT_URL by hand (this file
   // doesn't load config.js's value for this constant) -- see the comment
   // there re: the 2026-07-17 stale-deployment-ID incident before assuming
@@ -898,9 +901,9 @@
   // actually charge. Reflects the live shipping selection once one exists.
   function updateOrderSummary() {
     var qty = parseInt(document.getElementById('wl-order-qty').value);
-    var barsTotal = qty * 10;
+    var barsTotal = qty * UNIT_PRICE;
     document.getElementById('wl-order-summary-bars').textContent =
-      qty + ' × $10 = ' + barsTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+      qty + ' × $' + UNIT_PRICE + ' = ' + barsTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     document.getElementById('wl-order-summary-trees').textContent =
       '🌳 ' + qty + ' tree' + (qty === 1 ? '' : 's') + ' planted';
 
@@ -1062,7 +1065,7 @@
         'Design ID': selectedDesign.design_id,
         Quantity: String(qty),
         SKU: 'custom-white-label-chocolate-bar-50g',
-        'Unit Price': '10.00'
+        'Unit Price': UNIT_PRICE.toFixed(2)
       }
     });
 
@@ -1077,8 +1080,8 @@
       sessionId: 'wl-' + Date.now(),
       items: [{
         productId: 'custom-white-label-chocolate-bar-50g',
-        name: 'Custom White-Label Chocolate Bar 50g',
-        price: 10.00,
+        name: 'Custom Chocolate Bar 50g',
+        price: UNIT_PRICE,
         quantity: qty,
         weight: 1.76,
         image: selectedDesign.image_url
@@ -1116,9 +1119,9 @@
           designImageUrl: selectedDesign.image_url,
           designName: selectedDesign.filename || ('Design ' + selectedDesign.design_id.substring(0, 8)),
           qty: qty,
-          barsTotal: qty * 10,
+          barsTotal: qty * UNIT_PRICE,
           shippingAmount: selectedShippingRateAmount,
-          total: qty * 10 + (selectedShippingRateAmount || 0),
+          total: qty * UNIT_PRICE + (selectedShippingRateAmount || 0),
           eta: etaDate.toISOString(),
           email: getEmail()
         }));

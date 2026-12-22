@@ -270,8 +270,8 @@ window.getProductBySubscriptionSlug = function(slug) {
 window.PRODUCTS['custom-white-label-chocolate-bar-50g'] = {
   productId: 'custom-white-label-chocolate-bar-50g',
   productPageSlug: 'white-label-chocolate-bar',
-  name: 'Custom White-Label Chocolate Bar 50g',
-  price: 10.00,
+  name: 'Custom Chocolate Bar 50g',
+  price: 20.00,
   weight: 1.76,
   image: '/assets/white-label-bar-placeholder.png',
   category: 'white-label',
