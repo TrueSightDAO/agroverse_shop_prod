@@ -514,9 +514,9 @@
     if (!pending.length) return '';
     return (
       '<section class="pending-section">' +
-        '<h2 class="pending-heading">Awaiting a tree \ud83c\udf31</h2>' +
-        '<p class="pending-intro">These purchases are waiting to be matched to a ' +
-          'newly planted cacao tree. Naming a guardian is what starts the match.</p>' +
+        '<h2 class="pending-heading">Name a guardian \ud83c\udf31</h2>' +
+        '<p class="pending-intro">Each of these purchases plants a cacao tree. ' +
+          'Name its guardian and we\u2019ll link it to a newly planted tree for you.</p>' +
         '<div class="trees-grid">' + pending.map(pendingCard).join('') + '</div>' +
       '</section>'
     );
