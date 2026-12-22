@@ -60,11 +60,11 @@ for (const p of PROFILES) {
   test.describe(p.name, () => {
     test.use(p.opts as any);
 
-    test('pending-only buyer sees Awaiting a tree, not the empty state', async ({ page }) => {
+    test('pending-only buyer sees Name a guardian, not the empty state', async ({ page }) => {
       await boot(page, PENDING_ONLY);
 
       await expect(page.locator('.pending-section')).toBeVisible({ timeout: 15000 });
-      await expect(page.locator('.pending-heading')).toContainText('Awaiting a tree');
+      await expect(page.locator('.pending-heading')).toContainText('Name a guardian');
       await expect(page.locator('.tree-card.is-pending')).toHaveCount(2);
 
       // The deadlock case: these buyers used to hit "No trees linked yet".
