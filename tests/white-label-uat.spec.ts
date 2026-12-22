@@ -15,8 +15,8 @@ test.describe('White-Label Page — Visual & Structure', () => {
     // Nav should be injected by shared-chrome.js
     await expect(page.locator('nav')).toBeVisible();
     await expect(page.locator('footer')).toBeVisible();
-    // Should contain "White Label" in nav
-    await expect(page.locator('nav')).toContainText('White Label');
+    // Nav names the custom bars track (2026-12-22: white label is a separate track)
+    await expect(page.locator('nav')).toContainText('Custom Bars');
     // Footer should be present
     await expect(page.locator('footer')).toContainText('Agroverse');
     await expect(page.locator('footer')).toContainText('Phone');
@@ -24,8 +24,9 @@ test.describe('White-Label Page — Visual & Structure', () => {
 
   test('hero section shows correct copy', async ({ page }) => {
     await page.goto(WL_URL);
-    await expect(page.locator('h1')).toContainText('Custom White-Label');
-    await expect(page.locator('.wl-badge')).toContainText('50-unit minimum');
+    await expect(page.locator('h1')).toContainText('Custom Chocolate Bars');
+    await expect(page.locator('.wl-badge')).toContainText('From 10 bars');
+    await expect(page.locator('.wl-badge')).toContainText('$20/bar');
   });
 
   test('how-it-works section shows 5 steps', async ({ page }) => {
@@ -43,9 +44,9 @@ test.describe('White-Label Page — Visual & Structure', () => {
     // whole truth.
     await page.goto(WL_URL);
     await expect(page.locator('.wl-table')).toHaveCount(0);
-    await expect(page.locator('.wl-pricing-line')).toContainText('$10');
-    await expect(page.locator('.wl-pricing-line')).toContainText('50');
-    await expect(page.locator('.wl-pricing-line')).toContainText('1,000');
+    await expect(page.locator('.wl-pricing-line')).toContainText('$20');
+    await expect(page.locator('.wl-pricing-line')).toContainText('10');
+    await expect(page.locator('.wl-pricing-line')).toContainText('100');
   });
 
   test('pricing does NOT mention Sticker Mule', async ({ page }) => {
@@ -97,7 +98,7 @@ test.describe('White-Label Page — Visual & Structure', () => {
 
 test.describe('White-Label — Order Flow UI', () => {
 
-  test('order form has quantity dropdown with 6 options', async ({ page }) => {
+  test('order form has quantity dropdown with 4 options', async ({ page }) => {
     await page.goto(WL_URL);
     const options = page.locator('#wl-order-qty option');
     // Order section hidden until a design is selected
@@ -119,7 +120,7 @@ test.describe('White-Label — Order Flow UI', () => {
     const result = await page.evaluate(() => {
       var el = document.getElementById('wl-order-qty');
       if (!el) return { total: 'no element', trees: '' };
-      el.value = '500';
+      el.value = '100';
       el.dispatchEvent(new Event('change'));
       return {
         total: document.getElementById('wl-order-summary-total')!.textContent,
@@ -128,26 +129,25 @@ test.describe('White-Label — Order Flow UI', () => {
     });
     // No shipping rate selected yet -- E4: total states it's bars-only, not a
     // final charge (the pre-PR5 bug was presenting this as the final total).
-    expect(result.total).toContain('$5,000.00');
+    expect(result.total).toContain('$2,000.00');
     expect(result.total).toContain('shipping');
-    expect(result.trees).toContain('500');
+    expect(result.trees).toContain('100');
   });
 
 });
 
 test.describe('White-Label — Discovery', () => {
 
-  test('homepage has White Label CTAs', async ({ page }) => {
+  test('homepage has Custom Bars CTAs', async ({ page }) => {
     await page.goto(`${BASE}/`);
-    // Main CTA area
-    await expect(page.locator('text=Corporate Gifting')).toBeVisible();
-    // Product section buttons
-    await expect(page.locator('text=Custom White-Label Bars')).toBeVisible();
+    // Hero CTA and product-section button both lead to the custom bars page
+    await expect(page.locator('a.cta-button[href="white-label/index.html"]')).toHaveText('Custom Bars');
+    await expect(page.locator('a.shop-button[href="white-label/index.html"]')).toHaveText('Custom Bars');
   });
 
-  test('homepage nav contains White Label link', async ({ page }) => {
+  test('homepage nav contains Custom Bars link', async ({ page }) => {
     await page.goto(`${BASE}/`);
-    await expect(page.locator('nav')).toContainText('White Label');
+    await expect(page.locator('nav')).toContainText('Custom Bars');
   });
 
 });

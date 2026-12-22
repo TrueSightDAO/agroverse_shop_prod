@@ -1183,6 +1183,32 @@
             60%, 100% { content: '...'; }
         }
     
+
+        /* Traceability ("How you know it's real") */
+        .trace-section { padding: 5rem 2rem 1rem; background: var(--color-bg); scroll-margin-top: 5.5rem; }
+        .trace-inner { max-width: 1200px; margin: 0 auto; text-align: center; }
+        .trace-inner h2, .takepart-inner h2 { font-family: var(--font-heading); font-size: 44px; color: var(--color-primary); margin-bottom: 0.75rem; }
+        .trace-intro, .takepart-intro { font-size: 18px; color: var(--color-text-light); max-width: 760px; margin: 0 auto 2.5rem; }
+        .trace-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; text-align: left; }
+        .trace-step { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.08); position: relative; }
+        .trace-num { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #2e7d32; color: white; font-weight: 700; margin-bottom: 0.75rem; }
+        .trace-step h3 { font-family: var(--font-heading); font-size: 22px; color: var(--color-primary); margin-bottom: 0.5rem; }
+        .trace-step p { color: var(--color-text-light); font-size: 15px; line-height: 1.5; margin-bottom: 0.75rem; }
+        .trace-step a { color: #2e7d32; font-weight: 700; text-decoration: none; font-size: 15px; }
+        .trace-section + .shipments-section { padding-top: 2rem !important; }
+        /* Ways to take part */
+        .takepart-section { padding: 5rem 2rem; background: var(--color-bg-light); scroll-margin-top: 5.5rem; }
+        .takepart-inner { max-width: 1200px; margin: 0 auto; text-align: center; }
+        .takepart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; text-align: left; }
+        .takepart-card { display: flex; flex-direction: column; background: white; border-radius: 12px; padding: 1.75rem 1.5rem; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-decoration: none; color: inherit; transition: transform 0.3s, box-shadow 0.3s; }
+        .takepart-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+        .takepart-card h3 { font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.35rem; }
+        .takepart-card .takepart-price { font-weight: 700; color: #2e7d32; font-size: 15px; margin-bottom: 0.75rem; }
+        .takepart-card p { color: var(--color-text-light); font-size: 15px; line-height: 1.5; }
+        .takepart-link { margin-top: auto; padding-top: 1rem; font-weight: 700; color: var(--color-primary); }
+        .takepart-more { margin-top: 2rem; color: var(--color-text-light); }
+        .takepart-more a { color: var(--color-primary); font-weight: 700; }
+        @media (max-width: 768px) { .trace-inner h2, .takepart-inner h2 { font-size: 32px; } .trace-section, .takepart-section { padding: 3.5rem 1.25rem; } }
 </style>
 
 <!-- Google Analytics - Only loads on production (www.agroverse.shop) -->
@@ -1205,15 +1231,15 @@
 </section>
 <div class="home-hero-cta-strip">
 <div class="hero-landing-copy">
-<h1>Premium cacao from Brazil—Pará’s Amazon and Bahia’s Atlantic Forest</h1>
-<p class="hero-deck">Ceremonial cacao, nibs, and paste from Brazil—cherished as drinking chocolate and the heart of fine craft chocolate, with harvest-to-door traceability.</p>
+<h1>Restoring Brazil’s rainforests, one tree at a time</h1>
+<p class="hero-deck">Traceable cacao and chocolate from Pará’s Amazon and Bahia’s Atlantic Forest. Every purchase plants a tree, and you can follow it from the farm to your door.</p>
 </div>
 <div class="hero-cta-row">
-<a class="hero-cta-primary" href="#products">Shop cacao / chocolate</a>
-<a class="hero-cta-secondary" href="#mission">Our mission</a>
+<a class="hero-cta-primary" href="#products">Shop cacao &amp; chocolate</a>
+<a class="hero-cta-secondary" href="/map/">See every tree</a>
 </div>
 </div>
-<!-- Mission Section -->
+<!-- Mission / live impact (sits right under the hero: the mission is the headline) -->
 <section class="mission-section" id="mission">
 <h2>Our Mission</h2>
 <h3>25,000 hectares of Brazilian forest regeneration</h3>
@@ -1238,72 +1264,115 @@
 </div>
 </div>
 <div class="mission-text">
-<p>Fine-flavor cacao from <strong>Brazil</strong>—<strong>Pará’s Amazon</strong> and <strong>Bahia’s Atlantic Forest</strong>—for drinking chocolate and craft, sourced with <strong>Coopercabruca</strong>, <strong>CEPOTX</strong>, and the farms on our packs. Shopping deepens what you see above and pushes us toward <strong>25,000 hectares</strong> of regeneration.</p>
-</div>
-<div style="display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem;">
-<a class="cta-button" href="category/retail-packs/index.html">Shop Retail Packs</a>
-<a class="cta-button secondary" href="category/wholesale-bulk/index.html">Shop Wholesale</a>
-<a class="cta-button secondary" href="white-label/index.html">Corporate Gifting</a>
+<p>Fine-flavor cacao from <strong>Brazil</strong>—<strong>Pará’s Amazon</strong> and <strong>Bahia’s Atlantic Forest</strong>—for drinking chocolate and craft, sourced with <strong>Coopercabruca</strong>, <strong>CEPOTX</strong>, and the farms on our packs. Every purchase plants a tree, and these numbers update as they grow — on the way to <strong>25,000 hectares</strong> of regeneration.</p>
 </div>
 </section>
-<!-- Journeys Teaser Section -->
-<section class="journeys-teaser" id="journeys">
-<div class="journeys-header">
-<div class="journeys-eyebrow">Cacao Journeys</div>
-<h2>Walk the paths where our cacao travels</h2>
-<p>Every Agroverse product carries a story. Follow the routes that connect partner retail and tasting stops on the U.S. West Coast to regenerative farms in Brazil.</p>
-</div>
-<div class="journeys-grid">
-<article class="journey-card" data-journey="pacific">
-<div class="journeys-eyebrow">Community Route</div>
-<div class="journey-card-content">
-<h3>Pacific West Coast Journey</h3>
-<p>From Washington's borderlands near Canada to the California desert near Mexico, this route follows a path reminiscent of the Pacific Crest Trail, linking partner venues for tastings, retail, and regenerative commerce.</p>
-<div class="journey-meta">
-<span>🌊 21 partner stops</span>
-<span>📍 Canada Border → Mexico Border</span>
-</div>
-<a href="cacao-journeys/pacific-west-coast-path/index.html">See the journey</a>
-</div>
-</article>
-<article class="journey-card" data-journey="brazilian">
-<div class="journeys-eyebrow">Farm Route</div>
-<div class="journey-card-content">
-<h3>Brazilian Journey</h3>
-<p>Visit the regenerative cacao farms that anchor Agroverse in Brazil—from Founderhaus in Florianópolis through Bahia and into Pará’s award-winning cooperatives.</p>
-<div class="journey-meta">
-<span>🌱 6 farms + partners</span>
-<span>📍 Florianópolis → Pará</span>
-</div>
-<a href="cacao-journeys/brazilian-path/index.html">Meet the farmers</a>
-</div>
-</article>
-</div>
-<div class="journeys-cta">
-<a href="cacao-journeys/index.html">Explore all journeys →</a>
+<!-- Traceability: how you know it's real -->
+<section class="trace-section" id="traceability">
+<div class="trace-inner">
+<div class="journeys-eyebrow">Supply chain traceability</div>
+<h2>How you know it's real</h2>
+<p class="trace-intro">Every bag and bar can be traced from the farm it came from to the tree it planted. You don't have to take our word for it.</p>
+<ol class="trace-steps">
+<li class="trace-step"><span class="trace-num">1</span><h3>The farm</h3><p>Named family farms and co-ops in Pará's Amazon and Bahia's Atlantic Forest.</p><a href="/map/">See the farms on the map &rarr;</a></li>
+<li class="trace-step"><span class="trace-num">2</span><h3>The shipment</h3><p>Each lot has its own page with weights, documents and lab reports.</p><a href="#shipments">Browse shipments &darr;</a></li>
+<li class="trace-step"><span class="trace-num">3</span><h3>The QR code on your pack</h3><p>Scan it to see exactly which farm and shipment your cacao came from.</p></li>
+<li class="trace-step"><span class="trace-num">4</span><h3>Your tree</h3><p>See the tree your purchase planted, and download its certificate.</p><a href="/my-trees/">Open My Trees &rarr;</a></li>
+</ol>
 </div>
 </section>
-<!-- Featured Cacao Section -->
-<section class="featured-section">
-<h2>Spotlight on Our Featured Ceremonial Cacao</h2>
-<div class="featured-subtitle">FROM OSCAR'S FARM, BAHIA, BRAZIL • 2024 HARVEST</div>
-<div class="divider"></div>
-<div class="featured-content">
-<div class="featured-text">
-<p>Experience the soulful essence of ceremonial cacao sourced directly from Brazil's finest farms, currently featuring Oscar's Farm in Bahia—the kind of fine-flavor cacao that shapes memorable drinking chocolate and exceptional dark chocolate. This 200g bag, harvested in 2024, bursts with rich, authentic flavors that honor centuries of tradition—perfect for meditation, a mindful drink at home, or your own ceremonial cup.</p>
-<p>Feel the warmth of Bahia's sunlit fields and the care of farmers who transform vibrant cacao pods into a sacred experience. With every bag, scan the QR code to trace its journey—from harvest to your cup—revealing shipment details, FDA approval, and an exclusive video of the farm in action. Ready to connect with cacao's origins—the raw material of real chocolate? Explore our farms and savor the difference today!</p>
-<a class="explore-button" href="https://www.agroverse.shop/product-page/oscar-s-bahia-ceremonial-cacao">Explore Our Cacao</a>
+
+<!-- Shipments (proof for the traceability story above) -->
+<section class="shipments-section" id="shipments" style="padding: 5rem 2rem; background-color: var(--color-bg-light);">
+<div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+<h2 style="font-family: var(--font-heading); font-size: 48px; color: var(--color-primary); margin-bottom: 1rem;">Every shipment, open to inspect</h2>
+<p style="font-size: 18px; color: var(--color-text-light); margin-bottom: 3rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+                Explore our transparent supply chain. Each shipment represents a direct relationship with farmers in Brazil, complete traceability, and real impact from Pará’s Amazon to Bahia’s Atlantic Forest.
+            </p>
+<div class="shipments-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin-top: 3rem;">
+<!-- Recent Shipments -->
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl14/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL14" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl14.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
 </div>
-<div>
-<img alt="Oscar's Farm Cacao" class="featured-image" src="assets/images/oscar_1.jpeg"/>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">MANUFACTURING</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL14</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">40 kg • Oscar's Farm, Bahia • Harvest 2025</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
+</div>
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl13/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL13" onerror="this.src='assets/images/hero/cacao-circles.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl13.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
+</div>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">MANUFACTURING</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL13</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">150 kg • Vivi's Farm, Itacaré • Jesus Do Deus</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
+</div>
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl10/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL10" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl10.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
+</div>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL10</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">5 kg • Capela Velha Fazenda • Caramelized Beans</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
+</div>
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl8/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL8" onerror="this.src='assets/images/farms/paulo_photo.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl8.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
+</div>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL8</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">330 kg • Paulo's Farm, Pará • La do Sitio</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
+</div>
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl6/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL6" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl6.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
+</div>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL6</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">22 kg • São Jorge Farm, Itajuípe</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
+</div>
+<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
+<a href="shipments/agl4/index.html" style="text-decoration: none; color: inherit; display: block;">
+<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
+<img alt="AGL4" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl4.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
+</div>
+<div style="padding: 1.5rem;">
+<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
+<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL4</h3>
+<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">300 kg • Oscar's Farm, Bahia</p>
+<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
+</div>
+</a>
 </div>
 </div>
-</section>
-<!-- Quote Section -->
-<section class="quote-section">
-<div class="quote-content">
-<div class="quote-text">"Let food be thy medicine and medicine be thy food."</div>
-<div class="quote-author">- Hippocrates -</div>
+<p style="margin-top: 3rem; color: var(--color-text-light); font-size: 14px;">
+<a href="shipments/index.html" style="color: var(--color-primary); text-decoration: underline;">View all shipments →</a>
+</p>
 </div>
 </section>
 <!-- Products Section -->
@@ -1540,7 +1609,59 @@
 <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem;">
 <a class="shop-button" href="category/retail-packs/index.html">View All Retail Packs</a>
 <a class="shop-button shop-button--outline" href="category/wholesale-bulk/index.html">View Wholesale Bulk</a>
-<a class="shop-button shop-button--outline" href="white-label/index.html">Custom White-Label Bars</a>
+<a class="shop-button shop-button--outline" href="white-label/index.html">Custom Bars</a>
+</div>
+</section>
+<!-- Ways to take part: gifting and partner tracks -->
+<section class="takepart-section" id="take-part">
+<div class="takepart-inner">
+<div class="journeys-eyebrow">Gifts &amp; brands</div>
+<h2>Ways to take part</h2>
+<p class="takepart-intro">Every bar plants a tree, whichever way you order.</p>
+<div class="takepart-grid">
+<a class="takepart-card" href="/white-label/index.html"><h3>Custom bars</h3><p class="takepart-price">$20 a bar &middot; from 10 bars</p><p>Your own artwork on our bar, for weddings, birthdays, retreats and events.</p><span class="takepart-link">Design yours &rarr;</span></a>
+<a class="takepart-card" href="mailto:community@agroverse.shop?subject=Corporate%20gifting"><h3>Corporate gifting</h3><p class="takepart-price">$15 a bar &middot; from 100 bars</p><p>Your logo on the bar, and a tree planted for every person you thank.</p><span class="takepart-link">Ask for a quote &rarr;</span></a>
+<a class="takepart-card" href="mailto:community@agroverse.shop?subject=White%20label"><h3>White label &amp; resale</h3><p class="takepart-price">$6 a bar &middot; from 500 bars</p><p>Sell bars under your own brand at $10 each.</p><span class="takepart-link">Talk to us &rarr;</span></a>
+</div>
+<p class="takepart-more">Buying bulk cacao for your café or kitchen? <a href="category/wholesale-bulk/index.html">Shop wholesale &rarr;</a></p>
+</div>
+</section>
+
+<!-- Community activation: cacao circles and journeys -->
+<section class="journeys-teaser" id="journeys">
+<div class="journeys-header">
+<div class="journeys-eyebrow">Cacao circles &amp; journeys</div>
+<h2>Gather around a cup</h2>
+<p>Cacao ceremonies and tastings at partner venues are how our community comes together and spreads the word. Join one near you, host your own, or follow the routes from West Coast partner stops to the farms in Brazil.</p>
+</div>
+<div class="journeys-grid">
+<article class="journey-card" data-journey="pacific">
+<div class="journeys-eyebrow">Community Route</div>
+<div class="journey-card-content">
+<h3>Pacific West Coast Journey</h3>
+<p>From Washington's borderlands near Canada to the California desert near Mexico, this route follows a path reminiscent of the Pacific Crest Trail, linking partner venues for tastings, retail, and regenerative commerce.</p>
+<div class="journey-meta">
+<span>🌊 21 partner stops</span>
+<span>📍 Canada Border → Mexico Border</span>
+</div>
+<a href="cacao-journeys/pacific-west-coast-path/index.html">See the journey</a>
+</div>
+</article>
+<article class="journey-card" data-journey="brazilian">
+<div class="journeys-eyebrow">Farm Route</div>
+<div class="journey-card-content">
+<h3>Brazilian Journey</h3>
+<p>Visit the regenerative cacao farms that anchor Agroverse in Brazil—from Founderhaus in Florianópolis through Bahia and into Pará’s award-winning cooperatives.</p>
+<div class="journey-meta">
+<span>🌱 6 farms + partners</span>
+<span>📍 Florianópolis → Pará</span>
+</div>
+<a href="cacao-journeys/brazilian-path/index.html">Meet the farmers</a>
+</div>
+</article>
+</div>
+<div class="journeys-cta">
+<a href="cacao-journeys/index.html">Explore all journeys →</a>
 </div>
 </section>
 <!-- Farmers Section -->
@@ -1655,99 +1776,7 @@
 </div>
 </div>
 </section>
-<!-- Shipments Section -->
-<section class="shipments-section" id="shipments" style="padding: 5rem 2rem; background-color: var(--color-bg-light);">
-<div style="max-width: 1200px; margin: 0 auto; text-align: center;">
-<h2 style="font-family: var(--font-heading); font-size: 48px; color: var(--color-primary); margin-bottom: 1rem;">Our Shipments</h2>
-<p style="font-size: 18px; color: var(--color-text-light); margin-bottom: 3rem; max-width: 800px; margin-left: auto; margin-right: auto;">
-                Explore our transparent supply chain. Each shipment represents a direct relationship with farmers in Brazil, complete traceability, and real impact from Pará’s Amazon to Bahia’s Atlantic Forest.
-            </p>
-<div class="shipments-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin-top: 3rem;">
-<!-- Recent Shipments -->
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl14/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL14" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl14.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">MANUFACTURING</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL14</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">40 kg • Oscar's Farm, Bahia • Harvest 2025</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl13/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL13" onerror="this.src='assets/images/hero/cacao-circles.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl13.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">MANUFACTURING</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL13</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">150 kg • Vivi's Farm, Itacaré • Jesus Do Deus</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl10/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL10" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl10.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL10</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">5 kg • Capela Velha Fazenda • Caramelized Beans</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl8/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL8" onerror="this.src='assets/images/farms/paulo_photo.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl8.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL8</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">330 kg • Paulo's Farm, Pará • La do Sitio</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl6/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL6" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl6.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL6</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">22 kg • São Jorge Farm, Itajuípe</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-<div class="shipment-card" style="background: white; border-radius: 12px; padding: 0; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s, box-shadow 0.3s;">
-<a href="shipments/agl4/index.html" style="text-decoration: none; color: inherit; display: block;">
-<div style="width: 100%; height: 250px; overflow: hidden; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center;">
-<img alt="AGL4" onerror="this.src='assets/images/hero/cacao-circles-alt.jpg'; this.onerror=null;" src="https://raw.githubusercontent.com/TrueSightDAO/truesight_me/main/assets/shipments/agl4.avif" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"/>
-</div>
-<div style="padding: 1.5rem;">
-<div style="font-size: 14px; color: #5a5349; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">SALES IN PROGRESS</div>
-<h3 style="font-family: var(--font-heading); font-size: 24px; color: var(--color-primary); margin-bottom: 0.5rem;">AGL4</h3>
-<p style="color: var(--color-text-light); font-size: 14px; margin-bottom: 1rem;">300 kg • Oscar's Farm, Bahia</p>
-<div style="color: var(--color-primary); font-weight: 600; font-size: 14px;">View Details →</div>
-</div>
-</a>
-</div>
-</div>
-<p style="margin-top: 3rem; color: var(--color-text-light); font-size: 14px;">
-<a href="shipments/index.html" style="color: var(--color-primary); text-decoration: underline;">View all shipments →</a>
-</p>
-</div>
-</section>
+
 <div id="site-footer"></div>
 <script>
         // Web service URL for sold bags count (1 bag = 1 tree planted, 1000 trees = 1 hectare restored)
