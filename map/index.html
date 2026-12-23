@@ -31,6 +31,8 @@
     --color-bg-light: #f7f7f7;
     --farm: #7b4a2a;
     --tree: #2e7d32;
+    --adopted: #1565c0;
+    --mine: #ef6c00;
     --font-heading: 'Playfair Display', serif;
     --font-body: 'Open Sans', sans-serif;
   }
@@ -52,6 +54,13 @@
   .sw-farm { width: 16px; height: 16px; border-radius: 50%; background: var(--farm); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--farm); }
   .sw-tree { min-width: 26px; height: 20px; border-radius: 10px; background: var(--tree); color: #fff; font-size: 11px; font-weight: 700;
              display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+  .sw-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; display: inline-block; }
+  .sw-dot.planted { background: var(--tree); box-shadow: 0 0 0 1px var(--tree); width: 10px; height: 10px; }
+  .sw-dot.adopted { background: var(--adopted); box-shadow: 0 0 0 1px var(--adopted); }
+  .sw-dot.mine { background: var(--mine); box-shadow: 0 0 0 1px #b35c00; width: 16px; height: 16px; }
+  .legend .legend-mine[hidden] { display: none; }
+  .my-trees-btn { border: 0; background: var(--mine); color: #fff; font: 700 0.85rem var(--font-body); padding: 0.3rem 0.8rem; border-radius: 14px; cursor: pointer; }
+  .pop .who { font-size: 0.9rem; margin-bottom: 0.4rem; }
   #farm-map { height: min(70vh, 640px); min-height: 420px; border-radius: 0 0 10px 10px; border: 1px solid #e6e6e6; border-top: 0; }
   .map-note { font-size: 0.85rem; color: var(--color-text-light); text-align: center; padding: 0.6rem 1rem 0; }
   .farm-dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(123,74,42,0.85); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
@@ -108,6 +117,9 @@
   <div class="legend" role="note">
     <span><i class="sw-farm" aria-hidden="true"></i> Partner cacao farm (bigger circle = bigger farm)</span>
     <span><i class="sw-tree" aria-hidden="true">12</i> Trees planted there</span>
+    <span><i class="sw-dot planted" aria-hidden="true"></i> Tree</span>
+    <span><i class="sw-dot adopted" aria-hidden="true"></i> Tree with a guardian</span>
+    <span class="legend-mine" hidden><i class="sw-dot mine" aria-hidden="true"></i> Your trees <button type="button" class="my-trees-btn" id="show-my-trees">Show my trees</button></span>
   </div>
   <div id="farm-map" role="region" aria-label="Map of partner cacao farms and trees planted"></div>
   <p class="map-note">Tap a region to zoom in, then tap a farm to see its story and tree records. Zoom in further to see individual trees.</p>
@@ -137,6 +149,27 @@
 (function () {
   var SRC = 'https://raw.githubusercontent.com/TrueSightDAO/sunmint/main/';
   var SUNMINT_PLOTS = 'https://truesight.me/sunmint/plots/';
+  // Adopted trees (QR code linked to a planted tree), with shortened guardian names.
+  var ADOPTED_SRC = 'https://raw.githubusercontent.com/TrueSightDAO/lineage-assets/main/map/adopted.geojson';
+  // Set by My Trees (/my-trees/) after sign-in: QR ids only.
+  var MY_TREES_KEY = 'agroverse_map_my_trees';
+  var FOCUS_ZOOM = 18;
+
+  function idSet(list) {
+    var o = {};
+    (Array.isArray(list) ? list : []).forEach(function (id) { if (typeof id === 'string' && id) o[id] = true; });
+    return o;
+  }
+  function myTrees() {
+    try {
+      var v = JSON.parse(localStorage.getItem(MY_TREES_KEY) || '{}') || {};
+      return { mine: idSet(v.mine), guarding: idSet(v.guarding) };
+    } catch (e) { return { mine: {}, guarding: {} }; }
+  }
+  function focusId() {
+    var m = /[?&]tree=([A-Za-z0-9_\-]+)/.exec(location.search);
+    return m ? m[1] : '';
+  }
   // Farm pages that exist on agroverse.shop (folder names under /farms/).
   var FARM_PAGES = ['cacau-na-veia-pacaje','cristo-rei-pacaje-para','fazenda-analuana-bahia','fazenda-bom-sucesso',
     'fazenda-capelavelha-bahia','fazenda-clara-bahia','fazenda-cleide-para','fazenda-dona-rosa-para','fazenda-santa-ana-bahia',
@@ -174,6 +207,9 @@
     toggle(detail, z >= DETAIL_ZOOM); toggle(farmLayer, z >= REGION_ZOOM); toggle(regionLayer, z < REGION_ZOOM);
   }
   map.on('zoomend', syncLayers);
+  // Panes keep guardian trees above plain trees, and your own trees above both.
+  map.createPane('adopted').style.zIndex = 430;
+  map.createPane('mine').style.zIndex = 440;
   var REGIONS = {
     para:  { label: 'Pará', sub: 'Amazon Rainforest' },
     bahia: { label: 'Bahia', sub: 'Atlantic Forest' }
@@ -182,8 +218,13 @@
 
   Promise.all([
     fetch(SRC + 'plots/index.geojson?cb=' + Date.now()).then(function (r) { return r.json(); }),
-    fetch(SRC + 'trees/index.geojson?cb=' + Date.now()).then(function (r) { return r.json(); })
-  ]).then(function (res) { render(res[0].features || [], res[1].features || []); })
+    fetch(SRC + 'trees/index.geojson?cb=' + Date.now()).then(function (r) { return r.json(); }),
+    // The adopted layer is extra: if it fails, the rest of the map still draws.
+    fetch(ADOPTED_SRC + '?cb=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; })
+  ]).then(function (res) {
+    render(res[0].features || [], res[1].features || []);
+    renderAdopted(res[2].features || []);
+  })
     .catch(function () {
       document.querySelector('.map-note').textContent = 'Tree records could not be loaded right now. Please refresh to try again.';
       render([], []);
@@ -283,6 +324,45 @@
     document.getElementById('stat-sites').textContent = total ? fmt(farmSites + siteCount) : '—';
     if (bounds.length) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
     syncLayers();
+  }
+
+  function renderAdopted(features) {
+    var me = myTrees(), focus = focusId(), focusMarker = null, own = [];
+    var mineLayer = L.layerGroup().addTo(map);   // your trees: visible at every zoom
+    features.forEach(function (f) {
+      if (!f || !f.geometry || f.geometry.type !== 'Point') return;
+      var q = f.properties || {}, lon = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
+      var isMine = !!me.mine[q.qr_id], isGuard = !isMine && !!me.guarding[q.qr_id], isOwn = isMine || isGuard;
+      var title = isMine ? 'Your tree' : isGuard ? 'A tree you are guardian of'
+                : q.guardian ? q.guardian + '\u2019s tree' : 'Adopted tree';
+      var where = [q.planting_farm, q.planting_region].filter(Boolean).join(', ');
+      var who = q.guardian ? '<div class="who">Guardian: <b>' + esc(q.guardian) + '</b></div>' : '';
+      var link = /^https:\/\//.test(q.scan_target || '') ? '<a href="' + esc(q.scan_target) + '">See this tree &rarr;</a>' : '';
+      var marker = L.circleMarker([lat, lon], isOwn
+        ? { pane: 'mine', radius: 9, color: '#fff', weight: 2.5, fillColor: '#ef6c00', fillOpacity: 1 }
+        : { pane: 'adopted', radius: 6, color: '#fff', weight: 1.5, fillColor: '#1565c0', fillOpacity: 0.95 });
+      marker.bindTooltip(esc(isOwn ? title : (q.guardian ? 'Guardian: ' + q.guardian : 'Adopted tree')))
+        .bindPopup('<div class="pop"><h3>' + esc(title) + '</h3>' + (where ? '<div class="loc">' + esc(where) + '</div>' : '') +
+                   who + (q.planted_at ? '<div class="facts">Planted ' + esc(q.planted_at) + '</div>' : '') + link + '</div>');
+      marker.addTo(isOwn ? mineLayer : detail);
+      if (isOwn) own.push([lat, lon]);
+      if (focus && q.qr_id === focus) focusMarker = marker;
+    });
+    if (own.length) {
+      var row = document.querySelector('.legend-mine');
+      if (row) row.hidden = false;
+      var btn = document.getElementById('show-my-trees');
+      if (btn) btn.addEventListener('click', function () {
+        map.fitBounds(own, { padding: [60, 60], maxZoom: FOCUS_ZOOM });
+      });
+    }
+    if (focusMarker) {
+      map.setView(focusMarker.getLatLng(), FOCUS_ZOOM, { animate: false });
+      syncLayers();
+      focusMarker.openPopup();
+      var wrap = document.querySelector('.map-wrap');
+      if (wrap) window.scrollTo(0, Math.max(0, wrap.getBoundingClientRect().top + window.pageYOffset - 90));
+    }
   }
 })();
 </script>

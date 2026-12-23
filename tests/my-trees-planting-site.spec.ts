@@ -38,6 +38,7 @@ const TREES = {
       planting_region: 'Altamira, Para',
       status: 'ASSIGNED_TO_TREE',
       guardian_name: 'Kirsten',
+      linked_tree: 'Edgar_20260903083528_005',
       planted_at: '2026-09-03',
       minted_at: '2025-05-05'
     },
@@ -109,4 +110,16 @@ test('without a planting site the card keeps the old display', async ({ page }) 
   await expect(card.locator('h3')).toHaveText('FounderHaus');
   await expect(card.locator('.tree-location')).toHaveText('Santa Catarina, Brazil');
   await expect(card.locator('.tree-facts')).not.toContainText('Cacao from');
+});
+
+test('linked tree links to the shared map, and the map learns which trees are yours', async ({ page }) => {
+  await page.goto('/my-trees/');
+  const card = page.locator('.tree-card[data-qr-id="TREE_WITH_SITE"]');
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card.locator('a.tree-map-link')).toHaveAttribute('href', '/map/?tree=TREE_WITH_SITE');
+  // No linked tree yet -> no map link.
+  await expect(page.locator('.tree-card[data-qr-id="TREE_NO_SITE"] a.tree-map-link')).toHaveCount(0);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('agroverse_map_my_trees') || 'null'));
+  expect(stored.mine.sort()).toEqual(['TREE_NO_SITE', 'TREE_WITH_SITE']);
+  expect(JSON.stringify(stored)).not.toContain('@');
 });

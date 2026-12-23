@@ -1,0 +1,81 @@
+import { test, expect, Page } from '@playwright/test';
+
+/**
+ * Shared map (/map/): trees with a guardian, and your own trees in a
+ * different colour (Kirsten, 2026-12-23). Data sources are stubbed; Leaflet
+ * itself loads from unpkg as on the live page.
+ */
+
+const PLOTS = { type: 'FeatureCollection', features: [] };
+const SUNMINT_TREES = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0950, -3.0946] }, properties: { species: 'Cacau' } },
+  ],
+};
+const ADOPTED = {
+  type: 'FeatureCollection',
+  features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.094956, -3.094517] },
+      properties: { qr_id: 'MINE_1', guardian: 'Kiki’s C.', planting_farm: 'Fazenda Bom Sucesso', planting_region: 'Altamira, Para',
+                    planted_at: '2026-09-03', scan_target: 'https://truesight.me/qr/?id=MINE_1' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.09502, -3.09468] },
+      properties: { qr_id: 'OTHER_1', guardian: 'David F.', planting_farm: 'Fazenda Bom Sucesso', planting_region: 'Altamira, Para',
+                    planted_at: '2026-09-03', scan_target: 'https://truesight.me/qr/?id=OTHER_1' } },
+  ],
+};
+
+async function stub(page: Page, opts: { adoptedFails?: boolean; mine?: string[] } = {}) {
+  await page.route('**raw.githubusercontent.com/TrueSightDAO/sunmint/**', (route) => {
+    const u = route.request().url();
+    const body = u.includes('plots/') ? PLOTS : SUNMINT_TREES;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  await page.route('**raw.githubusercontent.com/TrueSightDAO/lineage-assets/**', (route) =>
+    opts.adoptedFails
+      ? route.fulfill({ status: 404, body: 'nope' })
+      : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ADOPTED) })
+  );
+  if (opts.mine) {
+    const mine = opts.mine;
+    await page.addInitScript((ids) => {
+      localStorage.setItem('agroverse_map_my_trees', JSON.stringify({ mine: ids, guarding: [] }));
+    }, mine);
+  }
+}
+
+const fill = (color: string) => `#farm-map path[fill="${color}"]`;
+
+test('your tree is orange, others with a guardian are blue, and ?tree= opens it', async ({ page }) => {
+  await stub(page, { mine: ['MINE_1'] });
+  await page.goto('/map/?tree=MINE_1');
+  await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Your tree', { timeout: 15000 });
+  await expect(page.locator('.leaflet-popup-content')).toContainText('Fazenda Bom Sucesso, Altamira, Para');
+  await expect(page.locator(fill('#ef6c00'))).toHaveCount(1);
+  await expect(page.locator(fill('#1565c0'))).toHaveCount(1);
+  await expect(page.locator('.legend-mine')).toBeVisible();
+});
+
+test('signed out: no "your trees", guardian shown by short name', async ({ page }) => {
+  await stub(page);
+  await page.goto('/map/?tree=MINE_1');
+  await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Kiki’s C.’s tree', { timeout: 15000 });
+  await expect(page.locator(fill('#ef6c00'))).toHaveCount(0);
+  await expect(page.locator(fill('#1565c0'))).toHaveCount(2);
+  await expect(page.locator('.legend-mine')).toBeHidden();
+});
+
+test('"Show my trees" zooms to your trees', async ({ page }) => {
+  await stub(page, { mine: ['MINE_1'] });
+  await page.goto('/map/');
+  await page.locator('#show-my-trees').click();
+  await expect(page.locator(fill('#ef6c00'))).toHaveCount(1);
+  await expect(page.locator(fill('#1565c0'))).toHaveCount(1, { timeout: 10000 }); // detail layer is on at this zoom
+});
+
+test('map still draws when the adopted-tree file fails', async ({ page }) => {
+  await stub(page, { adoptedFails: true, mine: ['MINE_1'] });
+  await page.goto('/map/');
+  await expect(page.locator('#stat-trees')).toHaveText('1', { timeout: 15000 });
+  await expect(page.locator('.legend-mine')).toBeHidden();
+});

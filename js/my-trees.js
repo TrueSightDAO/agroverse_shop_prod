@@ -142,6 +142,19 @@
   function clearEmail() {
     try {
       localStorage.removeItem(EMAIL_KEY);
+      localStorage.removeItem(MAP_TREES_KEY);
+    } catch (err) {
+      /* non-fatal */
+    }
+  }
+
+  // The shared map (/map/) colours the signed-in person's trees differently.
+  // It reads only QR ids from here: no email, no names.
+  var MAP_TREES_KEY = 'agroverse_map_my_trees';
+
+  function rememberMapTrees(mine, guarding) {
+    try {
+      localStorage.setItem(MAP_TREES_KEY, JSON.stringify({ mine: mine, guarding: guarding }));
     } catch (err) {
       /* non-fatal */
     }
@@ -411,6 +424,12 @@
     if (tree.scan_target) {
       actions.push('<a href="' + escapeHtml(tree.scan_target) + '">View provenance</a>');
     }
+    if (tree.linked_tree && qrId) {
+      actions.push(
+        '<a class="secondary tree-map-link" href="/map/?tree=' + encodeURIComponent(qrId) +
+        '">See it on the map</a>'
+      );
+    }
     if (tree.certificate_url) {
       actions.push(
         '<a class="secondary tree-cert-link" href="' + escapeHtml(tree.certificate_url) +
@@ -555,7 +574,8 @@
       state: lineage.state || '',
       country: lineage.country || '',
       planting_farm: (lineage.planting_site || {}).farm || '',
-      planting_region: (lineage.planting_site || {}).region || ''
+      planting_region: (lineage.planting_site || {}).region || '',
+      linked_tree: lineage.linked_tree || ''
     };
   }
 
@@ -595,6 +615,7 @@
     trees.forEach(function (t) { owned[t.qr_id] = true; });
     // A tree you sponsored AND are guardian of already shows above, editable.
     var guarded = (guardianTrees || []).filter(function (t) { return !owned[t.qr_id]; });
+    rememberMapTrees(Object.keys(owned), guarded.map(function (t) { return t.qr_id; }));
 
     // Only genuinely empty when there is nothing in EITHER list. A buyer whose
     // purchases are all awaiting a tree has real holdings -- showing "No trees
