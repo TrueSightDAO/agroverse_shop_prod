@@ -386,8 +386,16 @@
   function treeCard(tree, opts) {
     var readOnly = !!(opts && opts.readOnly);
     var qrId = tree.qr_id || '';
-    var farm = tree.farm || '';
-    var location = [tree.state, tree.country].filter(Boolean).join(', ');
+    // Where the TREE was planted (planting_farm/region) is usually not where
+    // the bag's cacao was grown (farm/state). Show the planting site as the
+    // tree's place and the cacao origin as a separate fact; fall back to the
+    // old cacao-origin display only when no planting site is known.
+    var plantingFarm = tree.planting_farm || '';
+    var cacaoOrigin = [tree.farm, tree.state].filter(Boolean).join(', ');
+    var farm = plantingFarm || tree.farm || '';
+    var location = plantingFarm
+      ? [tree.planting_region, 'Brazil'].filter(Boolean).join(', ')
+      : [tree.state, tree.country].filter(Boolean).join(', ');
 
     var photo = tree.seedling_photo_url
       ? '<img class="tree-card-photo" loading="lazy" alt="Seedling for tree ' +
@@ -422,6 +430,7 @@
           '<h3>' + escapeHtml(farm || 'Tree ' + qrId) + '</h3>' +
           (location ? '<div class="tree-location">' + escapeHtml(location) + '</div>' : '') +
           '<ul class="tree-facts">' +
+            (plantingFarm ? factRow('Cacao from', cacaoOrigin) : '') +
             factRow('Tree ID', qrId) +
             factRow('Status', tree.status) +
             factRow('Planted', tree.planted_at) +
@@ -544,7 +553,9 @@
       guardian_name: m.tree_guardian_name || '',
       farm: lineage.farm || '',
       state: lineage.state || '',
-      country: lineage.country || ''
+      country: lineage.country || '',
+      planting_farm: (lineage.planting_site || {}).farm || '',
+      planting_region: (lineage.planting_site || {}).region || ''
     };
   }
 

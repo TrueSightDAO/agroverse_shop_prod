@@ -271,7 +271,7 @@ window.PRODUCTS['custom-white-label-chocolate-bar-50g'] = {
   productId: 'custom-white-label-chocolate-bar-50g',
   productPageSlug: 'white-label-chocolate-bar',
   name: 'Custom Chocolate Bar 50g',
-  price: 20.00,
+  price: 25.00,
   weight: 1.76,
   image: '/assets/white-label-bar-placeholder.png',
   category: 'white-label',
