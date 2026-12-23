@@ -2,9 +2,9 @@
   'use strict';
 
   var EDGAR_BASE = 'https://edgar.truesight.me';
-  // Custom bars track (Gary 2026-12-22): $20/bar, small runs from 10 bars.
+  // Custom bars track (Gary 2026-12-22): $25/bar, from a single bar (gifting).
   // Keep in step with js/products.js and the qty options in white-label/index.html.
-  var UNIT_PRICE = 20;
+  var UNIT_PRICE = 25;
   // Kept in sync with js/config.js's GOOGLE_SCRIPT_URL by hand (this file
   // doesn't load config.js's value for this constant) -- see the comment
   // there re: the 2026-07-17 stale-deployment-ID incident before assuming
@@ -1165,9 +1165,9 @@
       var total = order.total.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
       var etaStr = order.eta ? new Date(order.eta).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
       document.getElementById('wl-success-summary').textContent =
-        order.qty + ' bars · ' + total + (etaStr ? ' · Est. delivery ' + etaStr : '');
+        order.qty + (order.qty === 1 ? ' bar · ' : ' bars · ') + total + (etaStr ? ' · Est. delivery ' + etaStr : '');
 
-      document.getElementById('wl-success-trees').textContent = '🌳 You planted ' + order.qty + ' trees.';
+      document.getElementById('wl-success-trees').textContent = '🌳 You planted ' + order.qty + (order.qty === 1 ? ' tree.' : ' trees.');
 
       if (order.email) {
         document.getElementById('wl-success-email').textContent = 'Confirmation sent to ' + order.email;

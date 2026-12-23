@@ -24,9 +24,13 @@ test.describe('White-Label Page — Visual & Structure', () => {
 
   test('hero section shows correct copy', async ({ page }) => {
     await page.goto(WL_URL);
-    await expect(page.locator('h1')).toContainText('Custom Chocolate Bars');
-    await expect(page.locator('.wl-badge')).toContainText('From 10 bars');
-    await expect(page.locator('.wl-badge')).toContainText('$20/bar');
+    await expect(page.locator('.wl-eyebrow')).toContainText('Custom chocolate bars');
+    await expect(page.locator('h1')).toContainText('A gift that grows');
+    await expect(page.locator('.wl-badge')).toContainText('From 1 bar');
+    await expect(page.locator('.wl-badge')).toContainText('$25/bar');
+    // Gifting story + occasions (Gary 2026-12-22: the page should tell the story of gifting)
+    await expect(page.locator('.wl-story')).toContainText('rainforest');
+    await expect(page.locator('.wl-occasion')).toHaveCount(4);
   });
 
   test('how-it-works section shows 5 steps', async ({ page }) => {
@@ -44,8 +48,8 @@ test.describe('White-Label Page — Visual & Structure', () => {
     // whole truth.
     await page.goto(WL_URL);
     await expect(page.locator('.wl-table')).toHaveCount(0);
-    await expect(page.locator('.wl-pricing-line')).toContainText('$20');
-    await expect(page.locator('.wl-pricing-line')).toContainText('10');
+    await expect(page.locator('.wl-pricing-line')).toContainText('$25');
+    await expect(page.locator('.wl-pricing-line')).toContainText('single bar');
     await expect(page.locator('.wl-pricing-line')).toContainText('100');
   });
 
@@ -129,7 +133,7 @@ test.describe('White-Label — Order Flow UI', () => {
     });
     // No shipping rate selected yet -- E4: total states it's bars-only, not a
     // final charge (the pre-PR5 bug was presenting this as the final total).
-    expect(result.total).toContain('$2,000.00');
+    expect(result.total).toContain('$2,500.00');
     expect(result.total).toContain('shipping');
     expect(result.trees).toContain('100');
   });

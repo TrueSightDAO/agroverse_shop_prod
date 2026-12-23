@@ -1,6 +1,7 @@
 .wl-container { max-width: 960px; margin: 0 auto; padding: 40px 20px; font-family: 'Open Sans', sans-serif; color: #3b3333; }
 
 .wl-hero { text-align: center; margin-bottom: 40px; }
+.wl-eyebrow { font-size: 0.8em; letter-spacing: 0.15em; text-transform: uppercase; color: #8B7355; margin-bottom: 6px; }
 .wl-hero h1 { font-family: 'Playfair Display', serif; font-size: 2.2em; color: #3b3333; margin-bottom: 12px; }
 .wl-subtitle { font-size: 1.1em; color: #756F63; max-width: 600px; margin: 0 auto 16px; }
 /* The hero mockup is a portrait product shot (label is 2"W x 4"H). Never
@@ -119,3 +120,11 @@
 .wl-auth-intro { font-size: 0.9em; color: #756F63; margin-bottom: 16px; line-height: 1.5; }
 
 .wl-verify-icon { font-size: 2em; margin-bottom: 12px; }
+
+/* Gifting story (2026-12-22) */
+.wl-story h2, .wl-occasions h2 { font-family: 'Playfair Display', serif; font-size: 1.3em; margin-bottom: 12px; color: #3b3333; }
+.wl-story p { color: #4d4d4d; line-height: 1.65; margin-bottom: 12px; }
+.wl-story p:last-child { margin-bottom: 0; }
+.wl-occasion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.wl-occasion { background: #faf7f3; border-radius: 8px; padding: 16px; font-size: 0.9em; color: #4d4d4d; line-height: 1.5; }
+.wl-occasion strong { display: block; color: #3b3333; margin-bottom: 4px; font-size: 1.05em; }
