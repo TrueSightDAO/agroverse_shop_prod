@@ -22,6 +22,9 @@ const ADOPTED = {
     { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.09502, -3.09468] },
       properties: { qr_id: 'OTHER_1', guardian: 'David F.', planting_farm: 'Fazenda Bom Sucesso', planting_region: 'Altamira, Para',
                     planted_at: '2026-09-03', scan_target: 'https://truesight.me/qr/?id=OTHER_1' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.09490, -3.09440] },
+      properties: { qr_id: 'UNNAMED_1', guardian: '', planting_farm: 'Fazenda Bom Sucesso', planting_region: 'Altamira, Para',
+                    planted_at: '2026-09-03', scan_target: 'https://truesight.me/qr/?id=UNNAMED_1' } },
   ],
 };
 
@@ -78,4 +81,32 @@ test('map still draws when the adopted-tree file fails', async ({ page }) => {
   await page.goto('/map/');
   await expect(page.locator('#stat-trees')).toHaveText('1', { timeout: 15000 });
   await expect(page.locator('.legend-mine')).toBeHidden();
+});
+
+test('trees with no guardian name get their own colour (green), not the guardian blue', async ({ page }) => {
+  await stub(page);
+  await page.goto('/map/?tree=UNNAMED_1');
+  await expect(page.locator('.leaflet-popup-content h3')).toHaveText('No guardian yet', { timeout: 15000 });
+  await expect(page.locator(fill('#1565c0'))).toHaveCount(2);   // the two named trees
+  await expect(page.locator(fill('#2e7d32'))).toHaveCount(2);   // unnamed adopted + plain SunMint tree
+  await expect(page.locator('.legend')).toContainText('No guardian yet');
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  test('?tree= link opens zoomed in on the tree', async ({ page }) => {
+    await stub(page);
+    await page.goto('/map/?tree=OTHER_1');
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('David F.’s tree', { timeout: 15000 });
+    await page.waitForTimeout(1500); // let any leftover zoom animation finish
+    await expect(page.locator('.leaflet-popup-content')).toBeVisible();
+    await expect(page.locator('.leaflet-control-zoom-in')).toHaveClass(/leaflet-disabled/); // at max zoom
+  });
+});
+
+test('unknown ?tree= falls back to the overview', async ({ page }) => {
+  await stub(page);
+  await page.goto('/map/?tree=NOT_A_TREE');
+  await expect(page.locator('#stat-trees')).toHaveText('1', { timeout: 15000 });
+  await expect(page.locator('.leaflet-popup-content')).toHaveCount(0);
 });

@@ -117,7 +117,7 @@
   <div class="legend" role="note">
     <span><i class="sw-farm" aria-hidden="true"></i> Partner cacao farm (bigger circle = bigger farm)</span>
     <span><i class="sw-tree" aria-hidden="true">12</i> Trees planted there</span>
-    <span><i class="sw-dot planted" aria-hidden="true"></i> Tree</span>
+    <span><i class="sw-dot planted" aria-hidden="true"></i> No guardian yet</span>
     <span><i class="sw-dot adopted" aria-hidden="true"></i> Tree with a guardian</span>
     <span class="legend-mine" hidden><i class="sw-dot mine" aria-hidden="true"></i> Your trees <button type="button" class="my-trees-btn" id="show-my-trees">Show my trees</button></span>
   </div>
@@ -154,6 +154,7 @@
   // Set by My Trees (/my-trees/) after sign-in: QR ids only.
   var MY_TREES_KEY = 'agroverse_map_my_trees';
   var FOCUS_ZOOM = 18;
+  var overview = [];   // farm points, for the all-Brazil view
 
   function idSet(list) {
     var o = {};
@@ -264,7 +265,7 @@
       var q = t.properties || {}, lon = t.geometry.coordinates[0], lat = t.geometry.coordinates[1];
       total++;
       L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: '#2e7d32', fillOpacity: 0.95 })
-        .bindTooltip(esc(q.species || 'Tree') + (q.qr_code ? ' · adopted' : '')).addTo(detail);
+        .bindTooltip(esc(q.species || 'Tree') + ' · no guardian yet').addTo(detail);
       var slug = plotFarm[q.nearest_plot_id];
       if (slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M) { farms[slug].trees++; return; }
       var key = (Math.round(lat * 10) / 10) + ',' + (Math.round(lon * 10) / 10);
@@ -322,7 +323,10 @@
     document.getElementById('stat-trees').textContent = total ? fmt(total) : '—';
     document.getElementById('stat-farms').textContent = fmt(farmCount);
     document.getElementById('stat-sites').textContent = total ? fmt(farmSites + siteCount) : '—';
-    if (bounds.length) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
+    // With ?tree=, skip the overview: its zoom animation can finish after the
+    // jump to the tree and throw the map back out (seen on phones).
+    overview = bounds;
+    if (bounds.length && !focusId()) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
     syncLayers();
   }
 
@@ -333,15 +337,18 @@
       if (!f || !f.geometry || f.geometry.type !== 'Point') return;
       var q = f.properties || {}, lon = f.geometry.coordinates[0], lat = f.geometry.coordinates[1];
       var isMine = !!me.mine[q.qr_id], isGuard = !isMine && !!me.guarding[q.qr_id], isOwn = isMine || isGuard;
+      var named = !!q.guardian;
       var title = isMine ? 'Your tree' : isGuard ? 'A tree you are guardian of'
-                : q.guardian ? q.guardian + '\u2019s tree' : 'Adopted tree';
+                : named ? q.guardian + '\u2019s tree' : 'No guardian yet';
       var where = [q.planting_farm, q.planting_region].filter(Boolean).join(', ');
       var who = q.guardian ? '<div class="who">Guardian: <b>' + esc(q.guardian) + '</b></div>' : '';
       var link = /^https:\/\//.test(q.scan_target || '') ? '<a href="' + esc(q.scan_target) + '">See this tree &rarr;</a>' : '';
       var marker = L.circleMarker([lat, lon], isOwn
         ? { pane: 'mine', radius: 9, color: '#fff', weight: 2.5, fillColor: '#ef6c00', fillOpacity: 1 }
-        : { pane: 'adopted', radius: 6, color: '#fff', weight: 1.5, fillColor: '#1565c0', fillOpacity: 0.95 });
-      marker.bindTooltip(esc(isOwn ? title : (q.guardian ? 'Guardian: ' + q.guardian : 'Adopted tree')))
+        : named ? { pane: 'adopted', radius: 6, color: '#fff', weight: 1.5, fillColor: '#1565c0', fillOpacity: 0.95 }
+        // Same colour as plain planted trees: everything without a name is green.
+        : { pane: 'adopted', radius: 5, color: '#fff', weight: 1.5, fillColor: '#2e7d32', fillOpacity: 0.95 });
+      marker.bindTooltip(esc(isOwn ? title : (named ? 'Guardian: ' + q.guardian : 'No guardian yet')))
         .bindPopup('<div class="pop"><h3>' + esc(title) + '</h3>' + (where ? '<div class="loc">' + esc(where) + '</div>' : '') +
                    who + (q.planted_at ? '<div class="facts">Planted ' + esc(q.planted_at) + '</div>' : '') + link + '</div>');
       marker.addTo(isOwn ? mineLayer : detail);
@@ -356,7 +363,11 @@
         map.fitBounds(own, { padding: [60, 60], maxZoom: FOCUS_ZOOM });
       });
     }
+    if (focus && !focusMarker && overview.length) {
+      map.fitBounds(overview, { padding: [60, 60], maxZoom: 6 });   // unknown tree: show the overview
+    }
     if (focusMarker) {
+      map.stop();
       map.setView(focusMarker.getLatLng(), FOCUS_ZOOM, { animate: false });
       syncLayers();
       focusMarker.openPopup();
