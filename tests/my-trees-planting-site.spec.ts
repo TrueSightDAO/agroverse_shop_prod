@@ -123,3 +123,18 @@ test('linked tree links to the shared map, and the map learns which trees are yo
   expect(stored.mine.sort()).toEqual(['TREE_NO_SITE', 'TREE_WITH_SITE']);
   expect(JSON.stringify(stored)).not.toContain('@');
 });
+
+test('arriving from the map ("Find my trees") goes back to the map showing your trees', async ({ page }) => {
+  await page.goto('/my-trees/?then=map');
+  await page.waitForURL('**/map/?mine=1', { timeout: 15000 });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('agroverse_map_my_trees') || 'null'));
+  expect(stored.mine).toContain('TREE_WITH_SITE');
+  expect(await page.evaluate(() => localStorage.getItem('agroverse_my_trees_then'))).toBeNull();
+});
+
+test('without ?then=map, My Trees stays put', async ({ page }) => {
+  await page.goto('/my-trees/');
+  await expect(page.locator('.tree-card[data-qr-id="TREE_WITH_SITE"]')).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toBe('/my-trees/');
+});

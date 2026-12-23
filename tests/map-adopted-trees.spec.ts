@@ -65,7 +65,8 @@ test('signed out: no "your trees", guardian shown by short name', async ({ page 
   await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Kiki’s C.’s tree', { timeout: 15000 });
   await expect(page.locator(fill('#ef6c00'))).toHaveCount(0);
   await expect(page.locator(fill('#1565c0'))).toHaveCount(2);
-  await expect(page.locator('.legend-mine')).toBeHidden();
+  await expect(page.locator('#find-my-trees')).toBeVisible();   // offers sign-in instead
+  await expect(page.locator('#show-my-trees')).toBeHidden();
 });
 
 test('"Show my trees" zooms to your trees', async ({ page }) => {
@@ -80,7 +81,7 @@ test('map still draws when the adopted-tree file fails', async ({ page }) => {
   await stub(page, { adoptedFails: true, mine: ['MINE_1'] });
   await page.goto('/map/');
   await expect(page.locator('#stat-trees')).toHaveText('1', { timeout: 15000 });
-  await expect(page.locator('.legend-mine')).toBeHidden();
+  await expect(page.locator('#show-my-trees')).toBeHidden();
 });
 
 test('trees with no guardian name get their own colour (green), not the guardian blue', async ({ page }) => {
@@ -109,4 +110,31 @@ test('unknown ?tree= falls back to the overview', async ({ page }) => {
   await page.goto('/map/?tree=NOT_A_TREE');
   await expect(page.locator('#stat-trees')).toHaveText('1', { timeout: 15000 });
   await expect(page.locator('.leaflet-popup-content')).toHaveCount(0);
+});
+
+test.describe('finding your own tree from a shared link (Kirsten, 2026-12-23)', () => {
+  test('signed out: the shared tree offers "Find my trees", which goes to My Trees and back', async ({ page }) => {
+    await stub(page);
+    await page.goto('/map/?tree=OTHER_1');
+    const link = page.locator('.leaflet-popup-content a.find-mine');
+    await expect(link).toHaveAttribute('href', '/my-trees/?then=map', { timeout: 15000 });
+    await expect(page.locator('#find-my-trees')).toBeVisible();
+    await expect(page.locator('#find-my-trees')).toHaveAttribute('href', '/my-trees/?then=map');
+    await expect(page.locator('#show-my-trees')).toBeHidden();
+  });
+
+  test('signed in: "Looking for your own tree?" jumps to it', async ({ page }) => {
+    await stub(page, { mine: ['MINE_1'] });
+    await page.goto('/map/?tree=OTHER_1');
+    await page.locator('.leaflet-popup-content a.find-mine').click({ timeout: 15000 });
+    await expect(page.locator('.leaflet-popup-content h3', { hasText: 'Your tree' })).toBeVisible();
+    await expect(page.locator('.leaflet-popup-content h3', { hasText: 'David F.' })).toHaveCount(0);
+    await expect(page.locator('#find-my-trees')).toBeHidden();
+  });
+
+  test('?mine=1 opens on your tree', async ({ page }) => {
+    await stub(page, { mine: ['MINE_1'] });
+    await page.goto('/map/?mine=1');
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Your tree', { timeout: 15000 });
+  });
 });

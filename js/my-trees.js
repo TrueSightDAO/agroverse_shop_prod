@@ -617,6 +617,14 @@
     var guarded = (guardianTrees || []).filter(function (t) { return !owned[t.qr_id]; });
     rememberMapTrees(Object.keys(owned), guarded.map(function (t) { return t.qr_id; }));
 
+    // Came from the map's "Find my trees"? Go back once there is a planted
+    // tree to show there.
+    var planted = trees.concat(guarded).some(function (t) { return t.linked_tree; });
+    if (takeReturnToMap() && planted) {
+      window.location.replace('/map/?mine=1');
+      return;
+    }
+
     // Only genuinely empty when there is nothing in EITHER list. A buyer whose
     // purchases are all awaiting a tree has real holdings -- showing "No trees
     // linked to this email yet" to them is the bug this section exists to fix.
@@ -916,6 +924,29 @@
     return { status: 'VERIFYING' };
   }
 
+  // "Find my trees" on /map/ links here with ?then=map. Remember it across the
+  // email-verification round trip (which drops the query), for an hour.
+  var RETURN_KEY = 'agroverse_my_trees_then';
+
+  function noteReturnToMap() {
+    if (param('then') !== 'map') return;
+    try {
+      localStorage.setItem(RETURN_KEY, String(Date.now()));
+    } catch (err) {
+      /* non-fatal */
+    }
+  }
+
+  function takeReturnToMap() {
+    try {
+      var at = Number(localStorage.getItem(RETURN_KEY) || 0);
+      localStorage.removeItem(RETURN_KEY);
+      return at > 0 && Date.now() - at < 3600 * 1000;
+    } catch (err) {
+      return false;
+    }
+  }
+
   function param(name) {
     try {
       return new URLSearchParams(window.location.search).get(name) || '';
@@ -995,6 +1026,7 @@
   // ---- boot --------------------------------------------------------------
 
   async function boot() {
+    noteReturnToMap();
     // 0. Block in-app webviews BEFORE any keypair can exist.
     if (isInAppWebView()) {
       if (form) form.hidden = true;

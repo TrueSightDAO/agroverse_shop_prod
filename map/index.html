@@ -59,6 +59,9 @@
   .sw-dot.adopted { background: var(--adopted); box-shadow: 0 0 0 1px var(--adopted); }
   .sw-dot.mine { background: var(--mine); box-shadow: 0 0 0 1px #b35c00; width: 16px; height: 16px; }
   .legend .legend-mine[hidden] { display: none; }
+  a.my-trees-btn { text-decoration: none; display: inline-block; }
+  .my-trees-btn[hidden] { display: none; }
+  .pop a.find-mine { color: #ef6c00; }
   .my-trees-btn { border: 0; background: var(--mine); color: #fff; font: 700 0.85rem var(--font-body); padding: 0.3rem 0.8rem; border-radius: 14px; cursor: pointer; }
   .pop .who { font-size: 0.9rem; margin-bottom: 0.4rem; }
   #farm-map { height: min(70vh, 640px); min-height: 420px; border-radius: 0 0 10px 10px; border: 1px solid #e6e6e6; border-top: 0; }
@@ -119,7 +122,7 @@
     <span><i class="sw-tree" aria-hidden="true">12</i> Trees planted there</span>
     <span><i class="sw-dot planted" aria-hidden="true"></i> No guardian yet</span>
     <span><i class="sw-dot adopted" aria-hidden="true"></i> Tree with a guardian</span>
-    <span class="legend-mine" hidden><i class="sw-dot mine" aria-hidden="true"></i> Your trees <button type="button" class="my-trees-btn" id="show-my-trees">Show my trees</button></span>
+    <span class="legend-mine" hidden><i class="sw-dot mine" aria-hidden="true"></i> Your trees <button type="button" class="my-trees-btn" id="show-my-trees">Show my trees</button><a class="my-trees-btn" id="find-my-trees" href="/my-trees/?then=map" hidden>Find my trees</a></span>
   </div>
   <div id="farm-map" role="region" aria-label="Map of partner cacao farms and trees planted"></div>
   <p class="map-note">Tap a region to zoom in, then tap a farm to see its story and tree records. Zoom in further to see individual trees.</p>
@@ -166,6 +169,13 @@
       var v = JSON.parse(localStorage.getItem(MY_TREES_KEY) || '{}') || {};
       return { mine: idSet(v.mine), guarding: idSet(v.guarding) };
     } catch (e) { return { mine: {}, guarding: {} }; }
+  }
+  function wantsMine() { return /[?&]mine=1\b/.test(location.search); }
+  // A link that jumps somewhere skips the overview (its zoom animation can
+  // finish after the jump and throw the map back out, seen on phones).
+  function jumping() {
+    var me = myTrees();
+    return !!focusId() || (wantsMine() && (Object.keys(me.mine).length + Object.keys(me.guarding).length) > 0);
   }
   function focusId() {
     var m = /[?&]tree=([A-Za-z0-9_\-]+)/.exec(location.search);
@@ -326,12 +336,24 @@
     // With ?tree=, skip the overview: its zoom animation can finish after the
     // jump to the tree and throw the map back out (seen on phones).
     overview = bounds;
-    if (bounds.length && !focusId()) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
+    if (bounds.length && !jumping()) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 6 });
     syncLayers();
   }
 
   function renderAdopted(features) {
     var me = myTrees(), focus = focusId(), focusMarker = null, own = [];
+    var hasOwn = features.some(function (f) {
+      var id = f && f.properties && f.properties.qr_id;
+      return id && (me.mine[id] || me.guarding[id]);
+    });
+    function showOwn() {
+      map.stop();
+      if (own.length === 1) map.setView(own[0], FOCUS_ZOOM, { animate: false });
+      else map.fitBounds(own, { padding: [60, 60], maxZoom: FOCUS_ZOOM, animate: false });
+      syncLayers();
+      if (ownMarkers.length === 1) ownMarkers[0].openPopup();
+    }
+    var ownMarkers = [];
     var mineLayer = L.layerGroup().addTo(map);   // your trees: visible at every zoom
     features.forEach(function (f) {
       if (!f || !f.geometry || f.geometry.type !== 'Point') return;
@@ -350,20 +372,36 @@
         : { pane: 'adopted', radius: 5, color: '#fff', weight: 1.5, fillColor: '#2e7d32', fillOpacity: 0.95 });
       marker.bindTooltip(esc(isOwn ? title : (named ? 'Guardian: ' + q.guardian : 'No guardian yet')))
         .bindPopup('<div class="pop"><h3>' + esc(title) + '</h3>' + (where ? '<div class="loc">' + esc(where) + '</div>' : '') +
-                   who + (q.planted_at ? '<div class="facts">Planted ' + esc(q.planted_at) + '</div>' : '') + link + '</div>');
+                   who + (q.planted_at ? '<div class="facts">Planted ' + esc(q.planted_at) + '</div>' : '') + link +
+                   // A shared link to someone else's tree: show the way to your own.
+                   (!isOwn && focus && q.qr_id === focus ? '<a class="find-mine" href="' + (hasOwn ? '#' : '/my-trees/?then=map') +
+                     '" data-own="' + (hasOwn ? '1' : '') + '">Looking for your own tree? &rarr;</a>' : '') + '</div>');
       marker.addTo(isOwn ? mineLayer : detail);
-      if (isOwn) own.push([lat, lon]);
+      if (isOwn) { own.push([lat, lon]); ownMarkers.push(marker); }
       if (focus && q.qr_id === focus) focusMarker = marker;
     });
+    // Legend row: "Show my trees" when this browser knows them, otherwise
+    // "Find my trees", which signs in on My Trees and comes back here.
+    var row = document.querySelector('.legend-mine');
+    if (row) row.hidden = false;
+    var btn = document.getElementById('show-my-trees'), find = document.getElementById('find-my-trees');
     if (own.length) {
-      var row = document.querySelector('.legend-mine');
-      if (row) row.hidden = false;
-      var btn = document.getElementById('show-my-trees');
-      if (btn) btn.addEventListener('click', function () {
-        map.fitBounds(own, { padding: [60, 60], maxZoom: FOCUS_ZOOM });
-      });
+      if (btn) btn.addEventListener('click', showOwn);
+    } else {
+      if (btn) btn.hidden = true;
+      if (find) find.hidden = false;
     }
-    if (focus && !focusMarker && overview.length) {
+    map.on('popupopen', function (e) {
+      var a = e.popup.getElement() && e.popup.getElement().querySelector('a.find-mine[data-own="1"]');
+      if (a) a.addEventListener('click', function (ev) { ev.preventDefault(); map.closePopup(); showOwn(); });
+    });
+    if (!focus && wantsMine() && own.length) {
+      showOwn();
+      var w = document.querySelector('.map-wrap');
+      if (w) window.scrollTo(0, Math.max(0, w.getBoundingClientRect().top + window.pageYOffset - 90));
+      return;
+    }
+    if ((focus && !focusMarker || wantsMine() && !own.length && jumping()) && overview.length) {
       map.fitBounds(overview, { padding: [60, 60], maxZoom: 6 });   // unknown tree: show the overview
     }
     if (focusMarker) {
