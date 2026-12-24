@@ -2,9 +2,10 @@
   'use strict';
 
   var EDGAR_BASE = 'https://edgar.truesight.me';
-  // Custom bars track (Gary 2026-12-22): $25/bar, from a single bar (gifting).
-  // Keep in step with js/products.js and the qty options in white-label/index.html.
-  var UNIT_PRICE = 25;
+  // Custom bars and corporate gifting (Gary 2026-12-24): $20/bar, design
+  // included, no minimum. Keep in step with js/products.js and the qty
+  // options in white-label/index.html.
+  var UNIT_PRICE = 20;
   // Kept in sync with js/config.js's GOOGLE_SCRIPT_URL by hand (this file
   // doesn't load config.js's value for this constant) -- see the comment
   // there re: the 2026-07-17 stale-deployment-ID incident before assuming

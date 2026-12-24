@@ -109,8 +109,8 @@ test.describe('E4 — order summary includes shipping in the total', () => {
     await page.locator('#wl-ship-zip').blur();
     await page.waitForTimeout(600);
 
-    // 1 bar (default qty) * $25 + $47.30 shipping = $72.30
-    await expect(page.locator('#wl-order-summary-total')).toContainText('72.30');
+    // 1 bar (default qty) * $20 + $47.30 shipping = $67.30
+    await expect(page.locator('#wl-order-summary-total')).toContainText('67.30');
     await expect(page.locator('#wl-order-summary-shipping-row')).toBeVisible();
     await expect(page.locator('#wl-order-summary-trees')).toContainText('1 tree');
   });
