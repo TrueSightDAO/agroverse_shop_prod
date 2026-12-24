@@ -178,11 +178,28 @@
   // finish after the jump and throw the map back out, seen on phones).
   function jumping() {
     var me = myTrees();
-    return !!focusId() || (wantsMine() && (Object.keys(me.mine).length + Object.keys(me.guarding).length) > 0);
+    return !!focusId() || !!focusFarm() || !!savedView() || (wantsMine() && (Object.keys(me.mine).length + Object.keys(me.guarding).length) > 0);
   }
-  function focusId() {
-    var m = /[?&]tree=([A-Za-z0-9_\-]+)/.exec(location.search);
-    return m ? m[1] : '';
+  function param(name) {
+    try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; }
+  }
+  function focusId() { var v = param('tree'); return /^[A-Za-z0-9_\-]+$/.test(v) ? v : ''; }
+  function focusFarm() { var v = param('farm'); return /^[a-z0-9\-]+$/.test(v) ? v : ''; }
+  // ?at=lat,lng,zoom: the view the page was left at, so a refresh comes back to it.
+  function savedView() {
+    var m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/.exec(param('at'));
+    if (!m) return null;
+    var lat = +m[1], lng = +m[2], z = +m[3];
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { center: [lat, lng], zoom: Math.min(MAX_ZOOM, Math.max(2, Math.round(z))) };
+  }
+  // Every marker that can be linked to: ?tree=<QR id or tree id>, ?farm=<slug>.
+  var linkable = { tree: {}, farm: {} };
+  function linkTo(marker, kind, id) {
+    if (!id || linkable[kind][id]) return;
+    linkable[kind][id] = marker;
+    marker.on('popupopen', function () { setState(kind, id); })
+          .on('popupclose', function () { if (state.kind === kind && state.id === id) setState('', ''); });
   }
   // Farm pages that exist on agroverse.shop (folder names under /farms/).
   var FARM_PAGES = ['cacau-na-veia-pacaje','cristo-rei-pacaje-para','fazenda-analuana-bahia','fazenda-bom-sucesso',
@@ -213,6 +230,26 @@
     maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
   map.on('focus', function () { map.scrollWheelZoom.enable(); });
+
+  // Keep the address bar in step with the map: where it is (?at=) and what is
+  // open (?tree= or ?farm=), so a refresh or a shared link shows the same thing.
+  // Nothing is written until the page has finished placing itself.
+  var state = { kind: focusFarm() ? 'farm' : focusId() ? 'tree' : '', id: focusFarm() || focusId() };
+  var restored = false;
+  function writeUrl() {
+    if (!restored || !window.history || !history.replaceState) return;
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    q.delete('tree'); q.delete('farm'); q.delete('mine');
+    if (state.kind) q.set(state.kind, state.id);
+    var c = map.getCenter(), z = map.getZoom();
+    var d = z >= 15 ? 6 : z >= 10 ? 5 : 3;
+    q.set('at', c.lat.toFixed(d) + ',' + c.lng.toFixed(d) + ',' + z);
+    var url = location.pathname + '?' + q.toString().replace(/%2C/g, ',') + location.hash;
+    if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
+  }
+  function setState(kind, id) { state = { kind: kind, id: id }; writeUrl(); }
+  map.on('moveend', writeUrl);
 
   var detail = L.layerGroup(), farmLayer = L.layerGroup(), regionLayer = L.layerGroup();
   function toggle(layer, on) { if (on && !map.hasLayer(layer)) layer.addTo(map); if (!on && map.hasLayer(layer)) map.removeLayer(layer); }
@@ -260,6 +297,7 @@
     .catch(function () {
       document.querySelector('.map-note').textContent = 'Tree records could not be loaded right now. Please refresh to try again.';
       render([], []);
+      restored = true;
     });
 
   function render(plots, trees) {
@@ -295,9 +333,18 @@
       if (!t.geometry || t.geometry.type !== 'Point') return;
       var q = t.properties || {}, lon = t.geometry.coordinates[0], lat = t.geometry.coordinates[1];
       total++;
-      L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: '#2e7d32', fillOpacity: 0.95 })
-        .bindTooltip(esc(q.species || 'Tree') + ' · no guardian yet').addTo(detail);
       var slug = plotFarm[q.nearest_plot_id];
+      var farmName = slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M ? farms[slug].name : '';
+      var when = /^\d{4}-\d{2}-\d{2}/.test(q.last_measured || '') ? q.last_measured.slice(0, 10) : '';
+      var links = '';
+      if (q.tree_id) links += '<a href="' + SUNMINT_PLOTS + '?tree=' + encodeURIComponent(q.tree_id) + '" rel="noopener">See this tree &rarr;</a>';
+      if (/^https:\/\//.test(q.photo_url || '')) links += '<a href="' + esc(q.photo_url) + '" target="_blank" rel="noopener">See the photo &rarr;</a>';
+      var tm = L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: '#2e7d32', fillOpacity: 0.95 })
+        .bindTooltip(esc(q.species || 'Tree') + ' · no guardian yet')
+        .bindPopup('<div class="pop"><h3>No guardian yet</h3>' + (farmName ? '<div class="loc">' + esc(farmName) + '</div>' : '') +
+                   '<div class="facts">' + esc(q.species || 'Tree') + (when ? ' · planted ' + esc(when) : '') + '</div>' + links + '</div>')
+        .addTo(detail);
+      linkTo(tm, 'tree', q.tree_id);
       if (slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M) { farms[slug].trees++; farms[slug].pts.push([lat, lon]); return; }
       var key = (Math.round(lat * 10) / 10) + ',' + (Math.round(lon * 10) / 10);
       if (!sites[key]) sites[key] = { lat: 0, lon: 0, n: 0, pts: [] };
@@ -320,9 +367,10 @@
       if (f.trees && f.sunmintFarm) links += '<a href="' + SUNMINT_PLOTS + '?farm=' + encodeURIComponent(f.sunmintFarm) + '" rel="noopener">See the tree records &rarr;</a>';
       var facts = (f.trees ? '<b class="t">' + fmt(f.trees) + ' trees planted</b>' : 'Cacao partner farm') +
                   (f.ha ? ' · ~' + fmt(Math.round(f.ha * 10) / 10) + ' ha mapped' : '');
-      L.marker([f.lat, f.lon], { icon: icon, title: f.name, riseOnHover: true, zIndexOffset: f.trees ? 1000 : 0 })
+      var fm = L.marker([f.lat, f.lon], { icon: icon, title: f.name, riseOnHover: true, zIndexOffset: f.trees ? 1000 : 0 })
         .bindPopup('<div class="pop"><h3>' + esc(f.name) + '</h3><div class="loc">' + esc(f.location) + '</div><div class="facts">' + facts + '</div>' + links + '</div>')
         .addTo(farmLayer);
+      linkTo(fm, 'farm', k);
       // The count is its own marker, in a pane above every farm circle, so a
       // neighbour's circle never covers it. It sits at the circle's top-right.
       if (f.trees) countMarker([f.lat, f.lon], f.trees, f.pts.length ? f.pts : [[f.lat, f.lon]], [10 - d / 2, 10 + d / 2]).addTo(farmLayer);
@@ -398,8 +446,10 @@
                      '" data-own="' + (hasOwn ? '1' : '') + '">Looking for your own tree? &rarr;</a>' : '') + '</div>');
       marker.addTo(isOwn ? mineLayer : detail);
       if (isOwn) { own.push([lat, lon]); ownMarkers.push(marker); }
-      if (focus && q.qr_id === focus) focusMarker = marker;
+      linkable.tree[q.qr_id] = null;   // a QR id wins over a tree id of the same name
+      linkTo(marker, 'tree', q.qr_id);
     });
+    focusMarker = (focus && linkable.tree[focus]) || null;
     // Legend row: "Show my trees" when this browser knows them, otherwise
     // "Find my trees", which signs in on My Trees and comes back here.
     var row = document.querySelector('.legend-mine');
@@ -415,23 +465,37 @@
       var a = e.popup.getElement() && e.popup.getElement().querySelector('a.find-mine[data-own="1"]');
       if (a) a.addEventListener('click', function (ev) { ev.preventDefault(); map.closePopup(); showOwn(); });
     });
-    if (!focus && wantsMine() && own.length) {
+    var view = savedView(), farmMarker = linkable.farm[focusFarm()] || null;
+    function done() { restored = true; writeUrl(); }
+    if (!focus && !farmMarker && !view && wantsMine() && own.length) {
       showOwn();
       var w = document.querySelector('.map-wrap');
       if (w) window.scrollTo(0, Math.max(0, w.getBoundingClientRect().top + window.pageYOffset - 90));
-      return;
+      return done();
     }
-    if ((focus && !focusMarker || wantsMine() && !own.length && jumping()) && overview.length) {
-      map.fitBounds(overview, { padding: [60, 60], maxZoom: 6 });   // unknown tree: show the overview
-    }
-    if (focusMarker) {
+    var target = focusMarker || farmMarker;
+    if (view) {
+      // Back where the page was left; reopen what was open if it is on screen there.
       map.stop();
-      map.setView(focusMarker.getLatLng(), FOCUS_ZOOM, { animate: false });
+      map.setView(view.center, view.zoom, { animate: false });
       syncLayers();
-      focusMarker.openPopup();
+      if (target && map.hasLayer(target) && map.getBounds().contains(target.getLatLng())) target.openPopup();
+      else if (target) state = { kind: '', id: '' };
+      return done();
+    }
+    if (((focus || focusFarm()) && !target || wantsMine() && !own.length && jumping()) && overview.length) {
+      map.fitBounds(overview, { padding: [60, 60], maxZoom: 6 });   // unknown tree or farm: show the overview
+      state = { kind: '', id: '' };
+    }
+    if (target) {
+      map.stop();
+      map.setView(target.getLatLng(), focusMarker ? FOCUS_ZOOM : Math.max(map.getZoom(), 9), { animate: false });
+      syncLayers();
+      target.openPopup();
       var wrap = document.querySelector('.map-wrap');
       if (wrap) window.scrollTo(0, Math.max(0, wrap.getBoundingClientRect().top + window.pageYOffset - 90));
     }
+    done();
   }
 })();
 </script>

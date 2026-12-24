@@ -181,8 +181,9 @@ test.describe('tree counts give way to the trees when zoomed in', () => {
     type: 'FeatureCollection',
     features: [
       // two at the farm ...
-      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0950, -3.0946] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10 } },
-      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0940, -3.0950] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10 } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0950, -3.0946] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10,
+        tree_id: 'Edgar_TEST_001', last_measured: '2026-12-20T22:08:29.000Z', photo_url: 'https://raw.githubusercontent.com/TrueSightDAO/sunmint/main/images/test.jpg' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0940, -3.0950] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10, tree_id: 'Edgar_TEST_002' } },
       // ... and three at a planting site far from any farm
       { type: 'Feature', geometry: { type: 'Point', coordinates: [-49.5000, -4.2000] }, properties: { species: 'Cacau' } },
       { type: 'Feature', geometry: { type: 'Point', coordinates: [-49.5010, -4.2010] }, properties: { species: 'Cacau' } },
@@ -233,5 +234,78 @@ test.describe('tree counts give way to the trees when zoomed in', () => {
     // the count covers the small circle's top-right, so tap its lower-left
     await page.locator('#farm-map .farm-icon[title="Test Farm"]').click({ position: { x: 3, y: 12 } });
     await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Test Farm');
+  });
+
+  // Gary, 2026-12-24: a tree with no guardian links to its record, and the
+  // address bar keeps what is on screen so a refresh comes back to it.
+  test('a tree with no guardian opens with a link to its record', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/?tree=Edgar_TEST_001');
+    const pop = page.locator('.leaflet-popup-content');
+    await expect(pop.locator('h3')).toHaveText('No guardian yet', { timeout: 15000 });
+    await expect(pop).toContainText('Test Farm');
+    await expect(pop).toContainText('Cacau · planted 2026-12-20');
+    await expect(pop.locator('a', { hasText: 'See this tree' }))
+      .toHaveAttribute('href', 'https://truesight.me/sunmint/plots/?tree=Edgar_TEST_001');
+    await expect(pop.locator('a', { hasText: 'See the photo' }))
+      .toHaveAttribute('href', 'https://raw.githubusercontent.com/TrueSightDAO/sunmint/main/images/test.jpg');
+  });
+
+  test('zooming writes the view into the URL, and a refresh returns to it', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/');
+    await page.locator('.region-pill', { hasText: 'Pará' }).click();
+    await badge('3')(page).click();
+    await expect(page.locator(treeDots).first()).toBeVisible({ timeout: 5000 });
+    await page.locator('.leaflet-control-zoom-in').click();
+    await expect(page).toHaveURL(/[?&]at=-4\.\d+,-49\.\d+,\d+/);
+    const before = await page.evaluate(() => location.search);
+    const z = Number(/at=[^,]+,[^,]+,(\d+)/.exec(before)![1]);
+    expect(z).toBeGreaterThanOrEqual(12);
+
+    await page.reload();
+    await expect(page.locator(treeDots).first()).toBeVisible({ timeout: 15000 });
+    await expect(badge('3')(page)).toBeHidden();               // still zoomed in, not the overview
+    expect(await page.evaluate(() => location.search)).toBe(before);
+  });
+
+  test('clicking a tree puts it in the URL; a refresh reopens it; closing takes it out', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/?at=-3.0948,-52.0945,17');
+    const dot = page.locator(treeDots).first();
+    await expect(dot).toBeVisible({ timeout: 15000 });
+    await page.locator(treeDots).nth(0).click();
+    const pop = page.locator('.leaflet-popup-content');
+    await expect(pop.locator('h3')).toHaveText('No guardian yet');
+    await expect(page).toHaveURL(/[?&]tree=Edgar_TEST_00[12]/);
+    const id = /tree=(Edgar_TEST_00[12])/.exec(page.url())![1];
+
+    await page.reload();
+    await expect(pop.locator('a', { hasText: 'See this tree' })).toHaveAttribute('href', new RegExp(id + '$'), { timeout: 15000 });
+    await expect(page).toHaveURL(/[?&]at=-3\.\d+,-52\.\d+,17/);
+
+    await page.locator('.leaflet-popup-close-button').click();
+    await expect(page).not.toHaveURL(/tree=/);
+    await expect(page).toHaveURL(/at=/);
+  });
+
+  test('an open farm goes in the URL too', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/');
+    await page.locator('.region-pill', { hasText: 'Pará' }).click();
+    await page.locator('#farm-map .farm-icon[title="Test Farm"]').click({ position: { x: 3, y: 12 } });
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Test Farm');
+    await expect(page).toHaveURL(/[?&]farm=test-farm/);
+    await page.reload();
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Test Farm', { timeout: 15000 });
+  });
+
+  test('a plain visit only ever writes a real view into the URL', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/');
+    await expect(page.locator('.region-pill').first()).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(1500);
+    // The page places itself (overview), which writes ?at= once; it must be a real view.
+    expect(page.url()).toMatch(/\/map\/(\?at=-?\d+(\.\d+)?,-?\d+(\.\d+)?,\d+)?$/);
   });
 });
