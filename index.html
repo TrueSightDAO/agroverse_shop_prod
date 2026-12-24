@@ -1123,8 +1123,11 @@
             
             /* Reduce hero height on mobile to minimize letterboxing */
             @media (max-width: 768px) and (orientation: portrait) {
+                /* Portrait phones get the 9:16 hero loop, so size the hero close to 9:16
+                   (capped so the headline below still peeks above the fold). */
                 .hero {
-                    height: 60vh; /* Reduce height to minimize top/bottom space */
+                    height: 80vh;
+                    height: min(177.78vw, 80svh);
                     min-height: 300px;
                 }
             }
@@ -1223,7 +1226,8 @@
 <script src="/js/shared-chrome.js"></script>
 <!-- Hero Section -->
 <section class="hero" id="home">
-<video autoplay="" class="hero-video" loop="" muted="" playsinline="" poster="assets/images/0e2cde_e43e6687994b4d69bd1bfd671b910730f000.jpg">
+<video autoplay="" class="hero-video" loop="" muted="" playsinline="" poster="assets/images/0e2cde_e43e6687994b4d69bd1bfd671b910730f000.jpg" data-portrait-poster="assets/images/hero-landing-portrait-poster.jpg">
+<source media="(max-width: 768px) and (orientation: portrait)" src="assets/video/hero-landing-loop-portrait-720p-web.mp4" type="video/mp4"/>
 <source src="assets/video/hero-landing-loop-720p-web.mp4" type="video/mp4"/>
             Your browser does not support the video tag.
         </video>
@@ -1837,6 +1841,11 @@
         function ensureVideoAutoplay() {
             const heroVideo = document.querySelector('.hero-video');
             if (heroVideo) {
+                // Portrait phones play the 9:16 loop (<source media>); match its poster.
+                const portraitPoster = heroVideo.getAttribute('data-portrait-poster');
+                if (portraitPoster && window.matchMedia('(max-width: 768px) and (orientation: portrait)').matches) {
+                    heroVideo.setAttribute('poster', portraitPoster);
+                }
                 // Ensure video is muted for autoplay
                 heroVideo.muted = true;
                 
