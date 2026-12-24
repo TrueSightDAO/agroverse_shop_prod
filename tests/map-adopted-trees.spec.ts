@@ -101,7 +101,36 @@ test.describe('on a phone', () => {
     await expect(page.locator('.leaflet-popup-content h3')).toHaveText('David F.’s tree', { timeout: 15000 });
     await page.waitForTimeout(1500); // let any leftover zoom animation finish
     await expect(page.locator('.leaflet-popup-content')).toBeVisible();
-    await expect(page.locator('.leaflet-control-zoom-in')).toHaveClass(/leaflet-disabled/); // at max zoom
+    // Zoomed in close, but not at the limit: there is still room to pinch closer.
+    await expect(page.locator('.leaflet-control-zoom-in')).not.toHaveClass(/leaflet-disabled/);
+    await expect(page.locator('.leaflet-control-zoom-out')).not.toHaveClass(/leaflet-disabled/);
+  });
+
+  test('two-finger pinch zooms the map in and out', async ({ page, context }) => {
+    await stub(page);
+    await page.goto('/map/?tree=OTHER_1');
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('David F.’s tree', { timeout: 15000 });
+    await page.waitForTimeout(1500);
+    const box = (await page.locator('#farm-map').boundingBox())!;
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2 + 80; // below the popup
+    const cdp = await context.newCDPSession(page);
+    const scale = () => page.evaluate(() =>
+      new DOMMatrix(getComputedStyle(document.querySelector('.leaflet-proxy')!).transform).a);
+    async function pinch(from: number, to: number) {
+      const pts = (d: number) => [{ x: cx - d, y: cy, id: 0 }, { x: cx + d, y: cy, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
+      for (let i = 1; i <= 10; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(from + (to - from) * i / 10) });
+        await page.waitForTimeout(30);
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(1200);
+    }
+    const start = await scale();
+    await pinch(30, 120);                       // fingers apart: closer in
+    expect(await scale()).toBeGreaterThan(start);
+    await pinch(120, 20);                       // fingers together: further out
+    expect(await scale()).toBeLessThan(start);
   });
 });
 
@@ -136,5 +165,73 @@ test.describe('finding your own tree from a shared link (Kirsten, 2026-12-23)', 
     await stub(page, { mine: ['MINE_1'] });
     await page.goto('/map/?mine=1');
     await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Your tree', { timeout: 15000 });
+  });
+});
+
+// Gary, 2026-12-24: counts while zoomed out, individual trees when zoomed in,
+// and tapping a count zooms in to its trees.
+test.describe('tree counts give way to the trees when zoomed in', () => {
+  const FARM_PLOTS = {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [[[-52.10, -3.10], [-52.09, -3.10], [-52.09, -3.09], [-52.10, -3.09], [-52.10, -3.10]]] },
+      properties: { plot_id: 'P1', farm_id: 'test-farm', name: 'Test Farm Plot 1', region: 'Altamira, Pará', hectares: 2 } }],
+  };
+  const TREES = {
+    type: 'FeatureCollection',
+    features: [
+      // two at the farm ...
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0950, -3.0946] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10 } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-52.0940, -3.0950] }, properties: { species: 'Cacau', nearest_plot_id: 'P1', plot_dist_m: 10 } },
+      // ... and three at a planting site far from any farm
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-49.5000, -4.2000] }, properties: { species: 'Cacau' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-49.5010, -4.2010] }, properties: { species: 'Cacau' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [-49.5020, -4.2005] }, properties: { species: 'Cacau' } },
+    ],
+  };
+  async function stubCounts(page: Page) {
+    await page.route('**raw.githubusercontent.com/TrueSightDAO/sunmint/**', (route) => {
+      const body = route.request().url().includes('plots/') ? FARM_PLOTS : TREES;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    await page.route('**raw.githubusercontent.com/TrueSightDAO/lineage-assets/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+  }
+  const badge = (n: string) => page => page.locator('#farm-map .tree-badge', { hasText: new RegExp('^' + n + '$') });
+  // Leaflet draws off-screen circles as "M0 0"; count only the ones on screen.
+  const treeDots = '#farm-map path[fill="#2e7d32"]:not([d="M0 0"])';
+
+  test('tap a planting-site count: zooms in, the count goes, the trees show; zoom out and it swaps back', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/');
+    await page.locator('.region-pill', { hasText: 'Pará' }).click();
+    await expect(badge('3')(page)).toBeVisible();
+    await expect(page.locator(treeDots)).toHaveCount(0);
+
+    await badge('3')(page).click();
+    await expect(page.locator(treeDots).first()).toBeVisible({ timeout: 5000 });
+    await expect(badge('3')(page)).toBeHidden();
+    await expect(page.locator('.leaflet-popup')).toHaveCount(0);   // zooms, no popup
+
+    // Zoom out past the threshold (zoom 11 -> 10 or below).
+    for (let i = 0; i < 6; i++) { await page.locator('.leaflet-control-zoom-out').click(); await page.waitForTimeout(400); }
+    await expect(badge('3')(page)).toBeVisible();
+    await expect(page.locator(treeDots)).toHaveCount(0);
+  });
+
+  test('on a farm, the number zooms to its trees and the farm circle still opens its story', async ({ page }) => {
+    await stubCounts(page);
+    await page.goto('/map/');
+    await page.locator('.region-pill', { hasText: 'Pará' }).click();
+    await badge('2')(page).click();
+    await expect(page.locator(treeDots).first()).toBeVisible({ timeout: 5000 });
+    await expect(badge('2')(page)).toBeHidden();
+    await expect(page.locator('.leaflet-popup')).toHaveCount(0);
+
+    for (let i = 0; i < 6; i++) { await page.locator('.leaflet-control-zoom-out').click(); await page.waitForTimeout(400); }
+    await expect(badge('2')(page)).toBeVisible();          // zoomed out again: the count is back
+    // the count covers the small circle's top-right, so tap its lower-left
+    await page.locator('#farm-map .farm-icon[title="Test Farm"]').click({ position: { x: 3, y: 12 } });
+    await expect(page.locator('.leaflet-popup-content h3')).toHaveText('Test Farm');
   });
 });

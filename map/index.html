@@ -68,7 +68,9 @@
   .map-note { font-size: 0.85rem; color: var(--color-text-light); text-align: center; padding: 0.6rem 1rem 0; }
   .farm-dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(123,74,42,0.85); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); }
   .tree-badge { position: absolute; background: var(--tree); color: #fff; font: 700 12px/20px var(--font-body); height: 20px; min-width: 26px;
-                padding: 0 6px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); text-align: center; white-space: nowrap; }
+                padding: 0 6px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); text-align: center; white-space: nowrap; cursor: pointer; }
+  /* Zoomed in to individual trees: the counts give way to the dots. */
+  .show-trees .tree-badge, .show-trees .site-icon { display: none; }
   .region-pill { position: absolute; transform: translate(-50%, -50%); background: rgba(123,74,42,0.95); color: #fff; border: 3px solid #fff;
                  border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.35); white-space: nowrap; cursor: pointer;
                  font: 13px/1.35 var(--font-body); text-align: center; }
@@ -125,7 +127,7 @@
     <span class="legend-mine" hidden><i class="sw-dot mine" aria-hidden="true"></i> Your trees <button type="button" class="my-trees-btn" id="show-my-trees">Show my trees</button><a class="my-trees-btn" id="find-my-trees" href="/my-trees/?then=map" hidden>Find my trees</a></span>
   </div>
   <div id="farm-map" role="region" aria-label="Map of partner cacao farms and trees planted"></div>
-  <p class="map-note">Tap a region to zoom in, then tap a farm to see its story and tree records. Zoom in further to see individual trees.</p>
+  <p class="map-note">Tap a region to zoom in. Tap a green number to zoom in to those trees; tap a farm to read its story.</p>
 </div>
 
 <section class="story">
@@ -156,7 +158,8 @@
   var ADOPTED_SRC = 'https://raw.githubusercontent.com/TrueSightDAO/lineage-assets/main/map/adopted.geojson';
   // Set by My Trees (/my-trees/) after sign-in: QR ids only.
   var MY_TREES_KEY = 'agroverse_map_my_trees';
-  var FOCUS_ZOOM = 18;
+  var FOCUS_ZOOM = 17;      // one below MAX_ZOOM so a shared tree link can still be pinched closer
+  var MAX_ZOOM = 20;
   var overview = [];   // farm points, for the all-Brazil view
 
   function idSet(list) {
@@ -205,22 +208,40 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function fmt(n) { return Number(n).toLocaleString('en-US'); }
 
-  var map = L.map('farm-map', { scrollWheelZoom: false }).setView([-9, -46], 5);
+  var map = L.map('farm-map', { scrollWheelZoom: false, touchZoom: true, bounceAtZoomLimits: false, maxZoom: MAX_ZOOM }).setView([-9, -46], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+    maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
   map.on('focus', function () { map.scrollWheelZoom.enable(); });
 
   var detail = L.layerGroup(), farmLayer = L.layerGroup(), regionLayer = L.layerGroup();
   function toggle(layer, on) { if (on && !map.hasLayer(layer)) layer.addTo(map); if (!on && map.hasLayer(layer)) map.removeLayer(layer); }
+  // Tapping a tree count zooms in far enough that the count gives way to the trees.
+  function zoomTo(pts) {
+    var b = L.latLngBounds(pts);
+    var z = Math.min(16, Math.max(DETAIL_ZOOM, map.getBoundsZoom(b, false, L.point(80, 80))));
+    map.closePopup();
+    map.setView(b.getCenter(), z);
+  }
+  // A green tree count: tapping it zooms in to its trees. The farm circle
+  // under it still opens the farm's story.
+  function countMarker(latlng, n, pts, anchor) {
+    return L.marker(latlng, { pane: 'counts', keyboard: true,
+        title: fmt(n) + ' tree' + (n === 1 ? '' : 's') + ' planted here: tap to zoom in',
+        icon: L.divIcon({ className: 'farm-icon site-icon', iconSize: [26, 20], iconAnchor: anchor,
+          html: '<div class="tree-badge" style="left:0;top:0">' + fmt(n) + '</div>' }) })
+      .on('click', function () { zoomTo(pts); });
+  }
   function syncLayers() {
     var z = map.getZoom();
+    map.getContainer().classList.toggle('show-trees', z >= DETAIL_ZOOM);
     toggle(detail, z >= DETAIL_ZOOM); toggle(farmLayer, z >= REGION_ZOOM); toggle(regionLayer, z < REGION_ZOOM);
   }
   map.on('zoomend', syncLayers);
   // Panes keep guardian trees above plain trees, and your own trees above both.
   map.createPane('adopted').style.zIndex = 430;
   map.createPane('mine').style.zIndex = 440;
+  map.createPane('counts').style.zIndex = 620;   // tree counts: above farm circles (markers are 600)
   var REGIONS = {
     para:  { label: 'Pará', sub: 'Amazon Rainforest' },
     bahia: { label: 'Bahia', sub: 'Atlantic Forest' }
@@ -246,7 +267,7 @@
     var known = window.FARMS_DATA || {};
     Object.keys(known).forEach(function (k) {
       var f = known[k];
-      farms[k] = { slug: k, name: f.name, location: f.location, lat: f.lat, lon: f.lon, ha: 0, trees: 0, sunmintFarm: null };
+      farms[k] = { slug: k, name: f.name, location: f.location, lat: f.lat, lon: f.lon, ha: 0, trees: 0, pts: [], sunmintFarm: null };
     });
 
     var plotFarm = {};  // plot_id -> farm slug
@@ -258,7 +279,7 @@
         if (!p.geometry || p.geometry.type !== 'Polygon') return;
         var c = ringCentroid(p.geometry.coordinates);
         farms[slug] = { slug: slug, name: (q.name || slug).replace(/\s*Plot \d+.*$/i, '').replace(/^Site /, ''), location: q.region || 'Pará, Brazil',
-                        lat: c[0], lon: c[1], ha: 0, trees: 0, sunmintFarm: null };
+                        lat: c[0], lon: c[1], ha: 0, trees: 0, pts: [], sunmintFarm: null };
       }
       farms[slug].ha += Number(q.hectares || q.polygon_ha || 0);
       if (q.farm_id && !farms[slug].sunmintFarm) farms[slug].sunmintFarm = q.farm_id;
@@ -277,10 +298,10 @@
       L.circleMarker([lat, lon], { radius: 4, color: '#fff', weight: 1, fillColor: '#2e7d32', fillOpacity: 0.95 })
         .bindTooltip(esc(q.species || 'Tree') + ' · no guardian yet').addTo(detail);
       var slug = plotFarm[q.nearest_plot_id];
-      if (slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M) { farms[slug].trees++; return; }
+      if (slug && farms[slug] && Number(q.plot_dist_m || 0) <= NEAR_FARM_M) { farms[slug].trees++; farms[slug].pts.push([lat, lon]); return; }
       var key = (Math.round(lat * 10) / 10) + ',' + (Math.round(lon * 10) / 10);
-      if (!sites[key]) sites[key] = { lat: 0, lon: 0, n: 0 };
-      sites[key].lat += lat; sites[key].lon += lon; sites[key].n++;
+      if (!sites[key]) sites[key] = { lat: 0, lon: 0, n: 0, pts: [] };
+      sites[key].lat += lat; sites[key].lon += lon; sites[key].n++; sites[key].pts.push([lat, lon]);
     });
 
     var bounds = [], agg = {};
@@ -292,17 +313,19 @@
     Object.keys(farms).forEach(function (k) {
       var f = farms[k]; if (f.lat == null || f.lon == null) return;
       var d = Math.round(Math.min(40, Math.max(14, 10 + 3.2 * Math.sqrt(f.ha || 1))));
-      var badge = f.trees ? '<div class="tree-badge" style="left:' + (d - 10) + 'px;top:-10px">' + fmt(f.trees) + '</div>' : '';
       var icon = L.divIcon({ className: 'farm-icon', iconSize: [d, d], iconAnchor: [d / 2, d / 2], popupAnchor: [0, -d / 2],
-        html: '<div class="farm-dot" style="width:' + d + 'px;height:' + d + 'px"></div>' + badge });
+        html: '<div class="farm-dot" style="width:' + d + 'px;height:' + d + 'px"></div>' });
       var links = '';
       if (FARM_PAGES.indexOf(k) >= 0) links += '<a href="/farms/' + k + '/">Meet the farmer &rarr;</a>';
       if (f.trees && f.sunmintFarm) links += '<a href="' + SUNMINT_PLOTS + '?farm=' + encodeURIComponent(f.sunmintFarm) + '" rel="noopener">See the tree records &rarr;</a>';
       var facts = (f.trees ? '<b class="t">' + fmt(f.trees) + ' trees planted</b>' : 'Cacao partner farm') +
                   (f.ha ? ' · ~' + fmt(Math.round(f.ha * 10) / 10) + ' ha mapped' : '');
-      L.marker([f.lat, f.lon], { icon: icon, riseOnHover: true, zIndexOffset: f.trees ? 1000 : 0 })
+      L.marker([f.lat, f.lon], { icon: icon, title: f.name, riseOnHover: true, zIndexOffset: f.trees ? 1000 : 0 })
         .bindPopup('<div class="pop"><h3>' + esc(f.name) + '</h3><div class="loc">' + esc(f.location) + '</div><div class="facts">' + facts + '</div>' + links + '</div>')
         .addTo(farmLayer);
+      // The count is its own marker, in a pane above every farm circle, so a
+      // neighbour's circle never covers it. It sits at the circle's top-right.
+      if (f.trees) countMarker([f.lat, f.lon], f.trees, f.pts.length ? f.pts : [[f.lat, f.lon]], [10 - d / 2, 10 + d / 2]).addTo(farmLayer);
       addToRegion(f.lat, f.lon, 1, f.trees);
       bounds.push([f.lat, f.lon]);
     });
@@ -311,10 +334,7 @@
     Object.keys(sites).forEach(function (k) {
       var s = sites[k], lat = s.lat / s.n, lon = s.lon / s.n;
       siteCount++;
-      var m = L.marker([lat, lon], { icon: L.divIcon({ className: 'farm-icon', iconSize: [26, 20], iconAnchor: [13, 10],
-          html: '<div class="tree-badge" style="left:0;top:0">' + fmt(s.n) + '</div>' }) })
-        .bindPopup('<div class="pop"><h3>Tree planting site</h3><div class="facts"><b class="t">' + fmt(s.n) + ' tree' + (s.n === 1 ? '' : 's') + ' planted</b></div>' +
-                   '<a href="' + SUNMINT_PLOTS + '" rel="noopener">See the tree records &rarr;</a></div>');
+      var m = countMarker([lat, lon], s.n, s.pts, [13, 10]);
       if (addToRegion(lat, lon, 0, s.n)) m.addTo(farmLayer); else m.addTo(map);
     });
 
