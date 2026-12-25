@@ -36,18 +36,19 @@ for (const slug of BARS) {
   });
 }
 
-test('home page: the 81% bars are $12, and both gifting cards say $20, design included, no minimum', async ({ page }) => {
+test('home page: the 81% bars are $12, and the one custom-bar card (gifts and corporate) says $20, design included, no minimum', async ({ page }) => {
   await page.goto('/');
   for (const slug of BARS) {
     await expect(page.locator(`[data-product-id="${slug}"]`)).toHaveAttribute('data-product-price', '12.00');
   }
-  const cards = page.locator('.takepart-card');
-  await expect(cards).toHaveCount(2);
-  for (const name of ['Custom bars', 'Corporate gifting']) {
-    const card = cards.filter({ hasText: name });
-    await expect(card.locator('.takepart-price')).toHaveText('$20 a bar · design included · no minimum');
-    await expect(card).toHaveAttribute('href', '/white-label/index.html');
-  }
+  // Gary 2026-12-25: custom bars and corporate gifting were the same offer,
+  // so the home page has one card that covers both.
+  const card = page.locator('.takepart-card');
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('h3')).toHaveText('Custom bars, for gifts or for work');
+  await expect(card).toContainText('company logo');
+  await expect(card.locator('.takepart-price')).toHaveText('$20 a bar · design included · no minimum');
+  await expect(card).toHaveAttribute('href', '/white-label/index.html');
 });
 
 test('adding an 81% bar to the cart charges $12', async ({ page }) => {
