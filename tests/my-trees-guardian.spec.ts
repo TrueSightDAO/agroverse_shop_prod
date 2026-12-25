@@ -146,3 +146,36 @@ test('a bracketed tag is rejected before it reaches the server', async ({ page }
   await expect(page.locator('.guardian-msg.is-error')).toBeVisible({ timeout: 5000 });
   expect(called).toBe(false); // blocked client-side, never forwarded
 });
+
+// Gary, 2026-12-24: once a guardian name is set it is on the certificate, so
+// My Trees no longer lets you change it.
+test('a tree that already has a guardian name cannot be renamed', async ({ page }) => {
+  await page.route('**raw.githubusercontent.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ trees: [{ ...TREES.trees[0], guardian_name: 'Anthony Amenta' }] }) })
+  );
+  await page.goto('/my-trees/');
+  const card = page.locator('.tree-card');
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card.locator('.tree-guardian')).toContainText('Anthony Amenta');
+  await expect(card.locator('.guardian-edit-toggle')).toHaveCount(0);
+  await expect(card.locator('.guardian-name')).toHaveCount(0);
+  await expect(card.locator('.guardian-save')).toHaveCount(0);
+  await expect(card.locator('.guardian-locked')).toContainText('can’t be changed');
+});
+
+test('after naming a tree, the name cannot be saved a second time', async ({ page }) => {
+  let saves = 0;
+  page.on('request', (req) => { if (req.url().includes('/dao/submit_contribution')) saves++; });
+  await page.goto('/my-trees/');
+  await expect(page.locator('.tree-card')).toBeVisible({ timeout: 15000 });
+  await page.click('.guardian-edit-toggle');
+  await page.fill('.guardian-name', 'Green Gulch');
+  await page.click('.guardian-save');
+  await expect(page.locator('.guardian-msg.is-ok')).toContainText('Green Gulch', { timeout: 15000 });
+  await expect(page.locator('.guardian-save')).toHaveCount(0);
+  await expect(page.locator('.guardian-edit-toggle')).toHaveCount(0);
+  await expect(page.locator('.guardian-name')).toBeDisabled();
+  await expect(page.locator('.guardian-locked')).toBeVisible();
+  expect(saves).toBe(1);
+});

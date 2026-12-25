@@ -81,9 +81,14 @@ for (const p of PROFILES) {
       await expect(page.locator('.guardian-msg.is-ok')).toBeVisible({ timeout: 15000 });
       await page.screenshot({ path: `uat-screens/${p.name}-4-saved.png`, fullPage: true });
 
-      // error state
+      // the name is final once saved (Gary 2026-12-24): no second save
+      await expect(page.locator('.guardian-save')).toHaveCount(0);
+
+      // error state, on a fresh load of the still-unnamed tree
       await page.route('**/dao/submit_contribution', r =>
         r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ status: 'error', error: "This tree isn't linked to your email yet." }) }));
+      await page.reload();
+      await expect(page.locator('.tree-card')).toBeVisible({ timeout: 15000 });
       await page.click('.guardian-edit-toggle');
       await page.fill('.guardian-name', 'Someone Else');
       await page.click('.guardian-save');
