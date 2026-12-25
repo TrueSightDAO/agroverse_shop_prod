@@ -41,7 +41,7 @@
     return pid || null;
   }
 
-  /** Create the Past Harvests section immediately after the main products section. */
+  /** Create the Past Harvests section at the page's slot, or right after the main products section. */
   function ensureSection(productsSection) {
     var section = document.getElementById(SECTION_ID);
     if (section) return section;
@@ -73,7 +73,11 @@
     gallery.className = 'product-gallery';
     section.appendChild(gallery);
 
-    productsSection.parentNode.insertBefore(section, productsSection.nextSibling);
+    // A page can choose where the section goes with an empty
+    // <div data-past-harvests-slot></div>; otherwise it follows the products.
+    var slot = document.querySelector('[data-past-harvests-slot]');
+    if (slot) slot.parentNode.replaceChild(section, slot);
+    else productsSection.parentNode.insertBefore(section, productsSection.nextSibling);
     return section;
   }
 
