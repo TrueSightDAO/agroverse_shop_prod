@@ -456,7 +456,9 @@
             factRow('Minted', tree.minted_at) +
           '</ul>' +
           guardian +
-          (readOnly ? '' : guardianEditor(qrId, tree.guardian_name || '')) +
+          // Gary 2026-12-24: the name goes on the tree's certificate, so once
+          // it is set it is final here; only unnamed trees get the editor.
+          (tree.guardian_name ? guardianLockedNote() : readOnly ? '' : guardianEditor(qrId, '')) +
           '<div class="tree-actions">' + actions.join('') + '</div>' +
         '</div>' +
       '</article>'
@@ -709,6 +711,11 @@
     return 'We could not save the name just now. Please try again.';
   }
 
+  function guardianLockedNote() {
+    return '<p class="guardian-locked">This name is on the tree\u2019s certificate, so it can\u2019t be changed. ' +
+      'Spotted a mistake? Email <a href="mailto:community@agroverse.shop">community@agroverse.shop</a>.</p>';
+  }
+
   function guardianEditor(qrId, currentName) {
     var id = 'g-name-' + qrId;
     return (
@@ -762,6 +769,16 @@
       // asynchronously, so an immediate re-read would show the OLD name and
       // look like the save failed. The next visit reflects it.
       setGuardianMsg(msgEl, 'Saved \u2014 this tree is now named \u201c' + name + '\u201d.', 'ok');
+      // The name is final once saved: lock the form so it can't be saved again.
+      var host = btn.closest('.tree-guardian-edit');
+      if (host) {
+        var toggle = host.querySelector('.guardian-edit-toggle');
+        if (toggle) toggle.remove();
+        var inp = host.querySelector('.guardian-name');
+        if (inp) { inp.readOnly = true; inp.disabled = true; }
+        btn.remove();
+        host.insertAdjacentHTML('beforeend', guardianLockedNote());
+      }
     } catch (err) {
       btn.disabled = false;
       btn.textContent = label;
