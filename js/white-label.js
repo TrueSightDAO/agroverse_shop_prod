@@ -735,17 +735,124 @@
   var uploadScene = window.WLPreview ? window.WLPreview.mount(document.getElementById('wl-upload-scene')) : null;
   var orderScene = window.WLPreview ? window.WLPreview.mount(document.getElementById('wl-order-scene')) : null;
 
+  // KAN-328: the studio editor. Any PNG/JPEG goes in, cover-fitted to the
+  // 2"x4" label; the customer positions it and adds a logo and two text lines.
+  // "On the bar" follows the editor live. Without the editor script the page
+  // keeps the old exact-size flow.
+  var editor = null;
+  var sceneTimer = null;
+  var sceneUrl = null;
+
+  function refreshSceneFromEditor() {
+    clearTimeout(sceneTimer);
+    sceneTimer = setTimeout(function () {
+      if (!editor || !uploadScene) return;
+      editor.exportPNG().then(function (blob) {
+        if (sceneUrl) URL.revokeObjectURL(sceneUrl);
+        sceneUrl = URL.createObjectURL(blob);
+        uploadScene.setArt(sceneUrl);
+      }).catch(function () {});
+    }, 250);
+  }
+
+  function getEditor() {
+    if (!editor && window.WLEditor) {
+      var host = document.getElementById('wl-upload-editor');
+      editor = window.WLEditor.mount(host, { onChange: refreshSceneFromEditor });
+      host.style.display = '';
+      hide('wl-upload-flat');
+    }
+    return editor;
+  }
+
   function showPreview(file) {
     pendingDesignFile = file;
     var reader = new FileReader();
     reader.onload = function(e) {
       document.getElementById('wl-upload-preview-img').src = e.target.result;
-      if (uploadScene) uploadScene.setArt(e.target.result);
+      var ed = getEditor();
+      if (ed) {
+        ed.loadLayers({ v: 1, background: { zoom: 1, offsetX: 0, offsetY: 0 }, logo: null, texts: [] })
+          .then(function () { return ed.setBackground(e.target.result); })
+          .catch(function () { error('wl-upload-error', 'Could not open this image.'); });
+      } else if (uploadScene) {
+        uploadScene.setArt(e.target.result);
+      }
       show('wl-upload-preview');
       dropZone.style.display = 'none';
       hide('wl-upload-recover');
+      hide('wl-describe-or');
     };
     reader.readAsDataURL(file);
+  }
+
+  // KAN-331: "Describe it". Edgar asks Nano Banana for a 600x1200 background
+  // (signed request; 20 a day per person). It opens in the editor; if the
+  // editor is already open only the background changes, so the customer's
+  // text and logo stay where they put them.
+  var describeBtn = document.getElementById('wl-describe-btn');
+  if (window.WLEditor && describeBtn) show('wl-describe');
+
+  function describeStatus(msg, isError) {
+    var st = document.getElementById('wl-describe-status');
+    st.textContent = msg;
+    st.className = 'wl-describe-status' + (isError ? ' wl-describe-error' : '');
+    st.style.display = msg ? '' : 'none';
+  }
+
+  function editorOpen() {
+    return !!editor && document.getElementById('wl-upload-preview').style.display !== 'none';
+  }
+
+  if (describeBtn) describeBtn.addEventListener('click', async function () {
+    var prompt = document.getElementById('wl-describe-prompt').value.replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!prompt) { describeStatus('Describe the background you want first.', true); return; }
+    if (!client.publicKey) { describeStatus('Please sign in first.', true); return; }
+    var idle = describeBtn.textContent;
+    describeBtn.disabled = true;
+    describeBtn.textContent = 'Creating…';
+    describeStatus('Creating your background. This takes about 10 seconds.', false);
+    try {
+      var signed = await client.sign('DESIGN GENERATE REQUEST', { Timestamp: new Date().toISOString(), Prompt: prompt });
+      var fd = new FormData();
+      fd.append('text', signed.shareText);
+      var resp = await fetch(EDGAR_BASE + '/dao/designs/generate', { method: 'POST', body: fd });
+      var body = await resp.json().catch(function () { return {}; });
+      if (resp.status === 403) { describeStatus('Finish verifying your email to create backgrounds.', true); return; }
+      if (!resp.ok || body.status !== 'ok' || !body.image) {
+        describeStatus(body.error || 'Could not create a background. Please try again.', true);
+        return;
+      }
+      if (typeof body.remaining_today === 'number') {
+        document.getElementById('wl-describe-count').textContent = body.remaining_today + ' left today';
+      }
+      var blob = await (await fetch(body.image)).blob();
+      var file = new File([blob], 'described-background.png', { type: 'image/png' });
+      hide('wl-upload-lowres');
+      if (editorOpen()) {
+        pendingDesignFile = file;
+        await editor.setBackground(body.image);
+      } else {
+        showPreview(file);
+      }
+      describeStatus('Done. Drag to position it, then add your logo and text below.', false);
+    } catch (e) {
+      describeStatus('Network error: ' + e.message, true);
+    } finally {
+      describeBtn.disabled = false;
+      describeBtn.textContent = idle;
+    }
+  });
+
+  function warnIfLowRes(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var low = img.naturalWidth < 300 || img.naturalHeight < 600;
+      document.getElementById('wl-upload-lowres').style.display = low ? '' : 'none';
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   }
 
   async function handleDesignFile(file) {
@@ -755,6 +862,12 @@
       return;
     }
     hide('wl-upload-error');
+    if (window.WLEditor) {
+      // The editor cover-fits any image, so no exact-size gate is needed.
+      warnIfLowRes(file);
+      showPreview(file);
+      return;
+    }
     try {
       await validateImageDimensions(file);
       showPreview(file);
@@ -831,19 +944,42 @@
     hide('wl-upload-preview');
     dropZone.style.display = '';
     hide('wl-upload-error');
+    show('wl-describe-or');
+    describeStatus('', false);
   });
 
   document.getElementById('wl-upload-submit').addEventListener('click', async function() {
     if (!pendingDesignFile || !client.publicKey) return;
     var btn = document.getElementById('wl-upload-submit');
-    btn.disabled = true;
     hide('wl-upload-error');
+    if (editor && !editor.rightsConfirmed()) {
+      error('wl-upload-error', 'Please confirm you own or have the right to use the logo.');
+      return;
+    }
+    btn.disabled = true;
 
     var designId = crypto.randomUUID();
     var filename = pendingDesignFile.name;
     var eh = await emailHash();
+    var uploadFile = pendingDesignFile;
+    var layersFile = null;
+    var folder = 'https://github.com/' + GH_REPO + '/blob/main/designs/' + eh + '/' + designId;
+    if (editor) {
+      try {
+        var flat = await editor.exportPNG();
+        filename = filename.replace(/\.[^.]+$/, '') + '.png';
+        uploadFile = new File([flat], filename, { type: 'image/png' });
+        // Layer data so the design can be re-edited later. Stored next to the
+        // PNG as <id>.layers.json (the gallery only reads <id>.json).
+        layersFile = new File([JSON.stringify(editor.getLayers())], designId + '.layers.json', { type: 'application/json' });
+      } catch (e) {
+        error('wl-upload-error', 'Could not prepare your design: ' + e.message);
+        btn.disabled = false;
+        return;
+      }
+    }
 
-    var signResult = await client.sign('DESIGN UPLOAD EVENT', {
+    var uploadFields = {
       // sign() uses the legacy payload builder (no auto Timestamp — see
       // dao-client/src/payload.ts). Inject it manually: dao.py:369 reads
       // created_at from this field, and loadGallery() below sorts on it.
@@ -857,12 +993,16 @@
       'Design ID': designId,
       Filename: filename,
       Dimensions: '2x4in',
-      'Destination Design File Location': 'https://github.com/' + GH_REPO + '/blob/main/designs/' + eh + '/' + designId + '.png'
-    });
+      'Destination Design File Location': folder + '.png'
+    };
+    // Edgar pairs attachment k with the k-th GitHub URL in the text.
+    if (layersFile) uploadFields['Layers File Location'] = folder + '.layers.json';
+    var signResult = await client.sign('DESIGN UPLOAD EVENT', uploadFields);
 
     var formData = new FormData();
     formData.append('text', signResult.shareText);
-    formData.append('attachment', pendingDesignFile, filename);
+    formData.append('attachment', uploadFile, filename);
+    if (layersFile) formData.append('attachment', layersFile, layersFile.name);
 
     try {
       var resp = await fetch(EDGAR_BASE + '/dao/submit_contribution', { method: 'POST', body: formData });
@@ -877,6 +1017,8 @@
         pendingDesignFile = null;
         hide('wl-upload-preview');
         dropZone.style.display = '';
+        show('wl-describe-or');
+        describeStatus('', false);
         document.getElementById('wl-upload-panel').style.display = 'none';
         // B9: the panel used to just close, indistinguishable from a silent
         // failure. Confirm explicitly, then highlight the new card once the
