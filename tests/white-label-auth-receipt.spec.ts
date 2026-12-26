@@ -43,7 +43,7 @@ async function stub(ctx: BrowserContext, edgar: EdgarStub = {}) {
   );
   // No designs — so if the gallery ever wins, the test sees "No designs yet",
   // which is exactly the string a paying customer was shown.
-  await ctx.route('**/api.github.com/**', (route) => route.fulfill({ status: 404, body: '{}' }));
+  await ctx.route('**/dao/designs/list', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
 }
 
 function collectErrors(page: Page): string[] {

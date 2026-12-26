@@ -46,6 +46,8 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
     <p class="wl-eyebrow">Custom chocolate bars</p>
     <h1>A gift that grows</h1>
     <p class="wl-subtitle">Put your own photo, logo, drawing or message on a 2"&times;4" label (design included), on a bar of 81% organic dark chocolate. Give one to someone you love, one to every guest at your wedding, or one to every client your company thanks. Every bar you give plants a cacao tree in Brazil's Amazon and Atlantic rainforests.</p>
+    <!-- Mobile: the sign-in form is ~12 screens below the hero; give a way there. -->
+    <a href="#wl-auth" id="wl-hero-cta" class="wl-btn wl-btn-primary wl-hero-cta">Start your design</a>
     <!-- The mockup IS the product this page sells — a stock photo of the plain
          retail bar answers a different question (P1). -->
     <img src="../assets/images/products/white-label-mockup.png" alt="Your custom 2&quot;&times;4&quot; portrait label on the Agroverse 81% organic dark chocolate pouch" class="wl-hero-img"/>
@@ -147,8 +149,16 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
         <p class="wl-recover-hint">Auto-fit scales and center-crops your image to exactly 600&times;1200px — check the preview before uploading.</p>
       </div>
       <div id="wl-upload-preview" style="display:none">
-        <p class="wl-label">Your label</p>
-        <img id="wl-upload-preview-img" class="wl-preview-img wl-preview-img-product" alt="Design preview"/>
+        <div class="wl-preview-pair">
+          <div class="wl-preview-pair-item">
+            <p class="wl-label">Your label</p>
+            <img id="wl-upload-preview-img" class="wl-preview-img wl-preview-img-product" alt="Design preview"/>
+          </div>
+          <div class="wl-preview-pair-item">
+            <p class="wl-label">On the bar</p>
+            <div id="wl-upload-scene"></div>
+          </div>
+        </div>
         <div class="wl-upload-actions">
           <button id="wl-upload-submit" class="wl-btn wl-btn-primary">Upload Design</button>
           <button id="wl-upload-cancel" class="wl-btn">Cancel</button>
@@ -177,7 +187,9 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
     </div>
     <div class="wl-order-layout">
       <div class="wl-order-preview">
-        <img id="wl-order-design-img" class="wl-preview-img wl-preview-img-product wl-order-preview-img" alt="Selected design"/>
+        <div id="wl-order-scene"></div>
+        <p class="wl-label wl-order-flat-label">Printed label</p>
+        <img id="wl-order-design-img" class="wl-preview-img wl-preview-img-product wl-order-preview-img wl-order-flat-img" alt="Selected design"/>
         <p id="wl-order-design-name" class="wl-order-design-name"></p>
       </div>
       <div class="wl-order-form">
@@ -252,6 +264,7 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
 <script src="../js/cart.js"></script>
 <script src="/js/shared-chrome.js"></script>
 <script src="../js/universal-nav.js"></script>
+<script src="../js/white-label-preview.js"></script>
 <script src="../js/white-label.js"></script>
 </body>
 </html>
