@@ -45,7 +45,7 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
   <section class="wl-hero">
     <p class="wl-eyebrow">Custom chocolate bars</p>
     <h1>A gift that grows</h1>
-    <p class="wl-subtitle">Put your own photo, logo, drawing or message on a 2"&times;4" label (design included), on a bar of 81% organic dark chocolate. Give one to someone you love, one to every guest at your wedding, or one to every client your company thanks. Every bar you give plants a cacao tree in Brazil's Amazon and Atlantic rainforests.</p>
+    <p class="wl-subtitle">Put your own photo, logo, drawing or message on a 2"&times;4" label (design included), on a bar of 70% or 81% organic dark chocolate. Give one to someone you love, one to every guest at your wedding, or one to every client your company thanks. Every bar you give plants a cacao tree in Brazil's Amazon and Atlantic rainforests.</p>
     <!-- Mobile: the sign-in form is ~12 screens below the hero; give a way there. -->
     <a href="#wl-auth" id="wl-hero-cta" class="wl-btn wl-btn-primary wl-hero-cta">Start your design</a>
     <!-- The mockup IS the product this page sells — a stock photo of the plain
@@ -128,46 +128,90 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
   <section id="wl-gallery" class="wl-gallery-section" style="display:none">
     <div class="wl-section-header">
       <h2>My Designs</h2>
-      <button id="wl-upload-btn" class="wl-btn wl-btn-outline">Upload New Design</button>
+      <button id="wl-upload-btn" class="wl-btn wl-btn-outline">New design</button>
     </div>
     <div id="wl-upload-panel" class="wl-card wl-upload-panel" style="display:none">
-      <div class="wl-drop-zone" id="wl-drop-zone">
-        <p>Drag your artwork here or click to browse</p>
-        <p class="wl-drop-hint">Any PNG or JPEG. Next you position it and can add your logo and text. Label is 2"&times;4" portrait; 600&times;1200px or larger prints best.</p>
-        <!-- Q5: no branded artboard exists yet -- this generates a correctly-
-             dimensioned blank guide client-side so first-run isn't a wall.
-             Swap for a designed asset from Gary when one exists. -->
-        <button id="wl-download-template" class="wl-btn wl-btn-outline wl-btn-small" type="button">Download blank template (600&times;1200px)</button>
-        <input type="file" id="wl-design-file" class="wl-file-input" accept="image/png,image/jpeg" hidden/>
-      </div>
-      <!-- KAN-331: "Describe it" -- Edgar asks Nano Banana for a background;
-           it opens in the editor, where the customer adds logo and text. -->
-      <div id="wl-describe" class="wl-describe" style="display:none">
-        <p class="wl-describe-or" id="wl-describe-or">or</p>
-        <label for="wl-describe-prompt" class="wl-describe-label">Describe a background and we'll create it</label>
-        <textarea id="wl-describe-prompt" class="wl-describe-prompt" rows="3" maxlength="500" placeholder="e.g. soft watercolor of purple cacao pods and tropical leaves at dawn"></textarea>
-        <div class="wl-describe-row">
-          <button id="wl-describe-btn" class="wl-btn wl-btn-primary" type="button">Create background</button>
-          <span id="wl-describe-count" class="wl-describe-count"></span>
+      <!-- KAN-325 UAT (Gary 2026-12-26): one studio, every field visible up front.
+           1 chocolate, 2 where the label starts, 3 bar name / subtitle / logo,
+           then save or save-and-order. -->
+      <h3 class="wl-studio-title">Design your bar</h3>
+
+      <div class="wl-studio-step" id="wl-step-cacao">
+        <p class="wl-step-label"><span class="wl-step-num">1</span> Choose your chocolate</p>
+        <div class="wl-cacao" role="radiogroup" aria-label="Cacao percentage">
+          <label class="wl-cacao-opt"><input type="radio" name="wl-cacao" value="70%"/> <span><strong>70% cacao</strong><small>Smooth, rounder</small></span></label>
+          <label class="wl-cacao-opt"><input type="radio" name="wl-cacao" value="81%" checked/> <span><strong>81% cacao</strong><small>Deep, intense</small></span></label>
         </div>
-        <p id="wl-describe-status" class="wl-describe-status" role="status" aria-live="polite" style="display:none"></p>
-        <p class="wl-describe-note">Backgrounds only: add your words and logo in the next step, so they print sharp. Up to 20 a day.</p>
       </div>
-      <div id="wl-upload-recover" class="wl-upload-recover" style="display:none">
-        <p id="wl-upload-recover-msg" class="wl-error"></p>
-        <div class="wl-upload-actions">
-          <button id="wl-upload-autofit" class="wl-btn wl-btn-primary" type="button">Auto-fit this image</button>
-          <button id="wl-upload-recover-cancel" class="wl-btn" type="button">Try a different file</button>
+
+      <div class="wl-studio-step" id="wl-step-start">
+        <p class="wl-step-label"><span class="wl-step-num">2</span> Start your label from</p>
+        <div class="wl-start-tabs" role="tablist" id="wl-start-tabs" style="display:none">
+          <button type="button" role="tab" class="wl-start-tab" data-tab="describe" aria-selected="true">Describe a theme</button>
+          <button type="button" role="tab" class="wl-start-tab" data-tab="upload" aria-selected="false">Upload your own</button>
+          <button type="button" role="tab" class="wl-start-tab" data-tab="mine" aria-selected="false">My past designs</button>
+          <button type="button" role="tab" class="wl-start-tab" data-tab="gallery" aria-selected="false">From the gallery</button>
         </div>
-        <p class="wl-recover-hint">Auto-fit scales and center-crops your image to exactly 600&times;1200px — check the preview before uploading.</p>
+
+        <!-- KAN-331: "Describe it" -- Edgar asks Nano Banana for a background. -->
+        <div id="wl-describe" class="wl-describe wl-start-pane" data-pane="describe" style="display:none">
+          <p class="wl-describe-or" id="wl-describe-or" style="display:none">or</p>
+          <label for="wl-describe-prompt" class="wl-describe-label" id="wl-describe-label">Theme: describe the background you'd like</label>
+          <textarea id="wl-describe-prompt" class="wl-describe-prompt" rows="3" maxlength="500" placeholder="e.g. soft watercolor of purple cacao pods and tropical leaves at dawn"></textarea>
+          <div class="wl-describe-row">
+            <button id="wl-describe-btn" class="wl-btn wl-btn-primary" type="button">Create background</button>
+            <button id="wl-describe-new" class="wl-btn wl-btn-outline" type="button" style="display:none">Start over with a new image</button>
+            <span id="wl-describe-count" class="wl-describe-count"></span>
+          </div>
+          <p id="wl-describe-status" class="wl-describe-status" role="status" aria-live="polite" style="display:none"></p>
+          <div id="wl-bg-history" class="wl-bg-history" style="display:none">
+            <p class="wl-bg-history-label">Your backgrounds: tap one to go back to it</p>
+            <div id="wl-bg-history-row" class="wl-bg-history-row"></div>
+          </div>
+          <p class="wl-describe-note">Backgrounds only: your bar name, subtitle and logo are added below, so they print sharp. Up to 20 a day.</p>
+        </div>
+
+        <div class="wl-start-pane" data-pane="upload" id="wl-pane-upload">
+          <div class="wl-drop-zone" id="wl-drop-zone">
+            <p>Drag your artwork here or click to browse</p>
+            <p class="wl-drop-hint">Any PNG or JPEG. Label is 2"&times;4" portrait; 600&times;1200px or larger prints best.</p>
+            <!-- Q5: no branded artboard exists yet -- this generates a correctly-
+                 dimensioned blank guide client-side so first-run isn't a wall.
+                 Swap for a designed asset from Gary when one exists. -->
+            <button id="wl-download-template" class="wl-btn wl-btn-outline wl-btn-small" type="button">Download blank template (600&times;1200px)</button>
+            <input type="file" id="wl-design-file" class="wl-file-input" accept="image/png,image/jpeg" hidden/>
+          </div>
+          <div id="wl-upload-recover" class="wl-upload-recover" style="display:none">
+            <p id="wl-upload-recover-msg" class="wl-error"></p>
+            <div class="wl-upload-actions">
+              <button id="wl-upload-autofit" class="wl-btn wl-btn-primary" type="button">Auto-fit this image</button>
+              <button id="wl-upload-recover-cancel" class="wl-btn" type="button">Try a different file</button>
+            </div>
+            <p class="wl-recover-hint">Auto-fit scales and center-crops your image to exactly 600&times;1200px — check the preview before uploading.</p>
+          </div>
+          <p id="wl-upload-lowres" class="wl-upload-lowres" style="display:none">This image is small, so it may look soft when printed. For best results use at least 600&times;1200px.</p>
+        </div>
+
+        <div class="wl-start-pane" data-pane="mine" id="wl-pane-mine" style="display:none">
+          <p class="wl-mine-hint">Pick one of your saved designs to start from. Your original stays as it is; saving creates a new design.</p>
+          <div id="wl-mine-grid" class="wl-mine-grid"></div>
+          <p id="wl-mine-empty" class="wl-empty" style="display:none">No saved designs yet.</p>
+        </div>
+
+        <!-- KAN-333: start from a design someone published to the public gallery. -->
+        <div class="wl-start-pane" data-pane="gallery" id="wl-pane-gallery" style="display:none">
+          <p class="wl-mine-hint">Pick a design from our community to start from. Change anything you like; saving makes it your own design.</p>
+          <div id="wl-gallerystart-grid" class="wl-mine-grid"></div>
+          <p id="wl-gallerystart-empty" class="wl-empty" style="display:none">No public designs yet. Be the first to publish one!</p>
+        </div>
+        <p id="wl-based-on" class="wl-based-on" style="display:none"></p>
       </div>
-      <div id="wl-upload-preview" style="display:none">
+
+      <div id="wl-upload-preview" class="wl-studio-step" style="display:none">
+        <p class="wl-step-label" id="wl-step3-label" style="display:none"><span class="wl-step-num">3</span> Add your bar name, subtitle and logo</p>
         <!-- KAN-328: the studio editor (js/white-label-editor.js) mounts here.
              Without it the page falls back to the plain preview pair below. -->
-        <div id="wl-upload-editor" class="wl-upload-editor" style="display:none">
-          <p class="wl-label">Design your label</p>
-        </div>
-        <p id="wl-upload-lowres" class="wl-upload-lowres" style="display:none">This image is small, so it may look soft when printed. For best results use at least 600&times;1200px.</p>
+        <div id="wl-upload-editor" class="wl-upload-editor" style="display:none"></div>
         <div class="wl-preview-pair">
           <div class="wl-preview-pair-item" id="wl-upload-flat">
             <p class="wl-label">Your label</p>
@@ -178,12 +222,14 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
             <div id="wl-upload-scene"></div>
           </div>
         </div>
-        <div class="wl-upload-actions">
-          <button id="wl-upload-submit" class="wl-btn wl-btn-primary">Save design</button>
+        <div class="wl-upload-actions wl-studio-actions">
+          <button id="wl-upload-order" class="wl-btn wl-btn-primary" type="button" style="display:none">Save &amp; order these bars</button>
+          <button id="wl-upload-submit" class="wl-btn wl-btn-outline">Save to My Designs</button>
+          <button id="wl-upload-publish" class="wl-btn wl-btn-outline" type="button" style="display:none">Save &amp; publish to gallery</button>
           <button id="wl-upload-cancel" class="wl-btn">Cancel</button>
         </div>
       </div>
-      <p id="wl-upload-success" class="wl-upload-success" role="status" aria-live="polite" style="display:none">&#10003; Uploaded — added to My Designs below.</p>
+      <p id="wl-upload-success" class="wl-upload-success" role="status" aria-live="polite" style="display:none">&#10003; Saved — added to My Designs below.</p>
       <p id="wl-upload-error" class="wl-error" style="display:none"></p>
     </div>
     <div id="wl-gallery-grid" class="wl-gallery-grid"></div>
@@ -192,6 +238,48 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
     <p id="wl-gallery-empty" class="wl-empty" style="display:none">Drop your first design above to get started.</p>
     <p id="wl-gallery-error" class="wl-error" style="display:none"></p>
   </section>
+
+  <!-- KAN-333: governors review designs before they go public. Shown only when
+       Edgar's pending list answers (governors); everyone else never sees it. -->
+  <section id="wl-review" class="wl-card wl-review" style="display:none">
+    <h2>Waiting for review</h2>
+    <p class="wl-note">Only governors see this. Approved designs appear in the public gallery, credited to the artist name shown.</p>
+    <div id="wl-review-grid" class="wl-community-grid"></div>
+  </section>
+
+  <!-- KAN-333: the public gallery. Signed out it sits under the hero; signed in,
+       under My Designs. Hidden while it has no approved designs. -->
+  <section id="wl-community" class="wl-card wl-community" style="display:none">
+    <h2>Designed by our community</h2>
+    <p class="wl-community-sub">Bars designed by people giving them. Start from any of them and make it yours.</p>
+    <div id="wl-community-chips" class="wl-chips" role="group" aria-label="Filter by occasion"></div>
+    <div id="wl-community-grid" class="wl-community-grid"></div>
+    <button id="wl-community-more" class="wl-btn wl-btn-outline wl-community-more" type="button" style="display:none">Show more designs</button>
+    <p id="wl-community-note" class="wl-community-note" role="status" aria-live="polite" style="display:none"></p>
+  </section>
+
+  <div id="wl-publish-modal" class="wl-modal" role="dialog" aria-modal="true" aria-labelledby="wl-publish-title" style="display:none">
+    <div class="wl-modal-card">
+      <h3 id="wl-publish-title">Publish to the public gallery</h3>
+      <img id="wl-publish-preview" class="wl-publish-preview" alt="Your design"/>
+      <div class="wl-ed-field">
+        <label for="wl-publish-name">Your artist name</label>
+        <input id="wl-publish-name" type="text" maxlength="40" autocomplete="name" placeholder="e.g. Ana Silva or The Smith Family"/>
+      </div>
+      <div class="wl-ed-field">
+        <label for="wl-publish-occasion">Occasion</label>
+        <select id="wl-publish-occasion"><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="wedding">Wedding</option><option value="thank-you">Thank you</option><option value="holiday">Holiday</option><option value="retreat">Retreat or gathering</option><option value="corporate">Corporate gift</option><option value="other">Something else</option></select>
+      </div>
+      <p class="wl-publish-credit">Shown publicly as: <strong id="wl-publish-credit-name">Design by …</strong></p>
+      <label class="wl-publish-consent"><input type="checkbox" id="wl-publish-consent"/> <span>I made this design (or have the right to share it), and others may use it as a starting point for their own bars.</span></label>
+      <p class="wl-note">Your email is never shown. A DAO governor reviews each design before it appears. You can unpublish it at any time.</p>
+      <p id="wl-publish-error" class="wl-error" role="alert" style="display:none"></p>
+      <div class="wl-upload-actions wl-studio-actions">
+        <button id="wl-publish-confirm" class="wl-btn wl-btn-primary" type="button">Publish</button>
+        <button id="wl-publish-cancel" class="wl-btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ORDER -->
   <!-- E1: no marketing frame above this -- hidden by showOrder(). A $500-$10,000
@@ -212,6 +300,11 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
         <p id="wl-order-design-name" class="wl-order-design-name"></p>
       </div>
       <div class="wl-order-form">
+        <p class="wl-label" id="wl-order-cacao-label">Chocolate</p>
+        <div class="wl-cacao wl-cacao--order" role="radiogroup" aria-labelledby="wl-order-cacao-label">
+          <label class="wl-cacao-opt"><input type="radio" name="wl-order-cacao" value="70%"/> <span><strong>70% cacao</strong><small>Smooth, rounder</small></span></label>
+          <label class="wl-cacao-opt"><input type="radio" name="wl-order-cacao" value="81%" checked/> <span><strong>81% cacao</strong><small>Deep, intense</small></span></label>
+        </div>
         <label class="wl-label" for="wl-order-qty">Quantity</label>
         <select id="wl-order-qty" class="wl-select">
           <option value="1" selected>1 bar — $20.00</option>
