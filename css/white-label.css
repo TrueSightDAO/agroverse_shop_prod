@@ -167,3 +167,45 @@
   .wl-order-design-name { grid-column: 1 / -1; }
   .wl-scene-note { font-size: 0.72rem; }
 }
+
+/* ── KAN-328: design editor (WLEditor) ─────────────────────────────── */
+.wl-ed { display: flex; flex-direction: column; gap: 20px; align-items: stretch; }
+.wl-ed-stage { display: flex; flex-direction: column; align-items: center; }
+.wl-ed-canvas { width: 100%; max-width: 300px; aspect-ratio: 1 / 2; height: auto; border-radius: 6px; box-shadow: 0 6px 18px rgba(58, 31, 20, 0.25); touch-action: none; cursor: grab; background: #3a1f14; }
+.wl-ed-canvas:active { cursor: grabbing; }
+.wl-ed-hint { font-size: 0.82em; color: #8B7355; text-align: center; margin: 10px 0 0; max-width: 300px; }
+.wl-ed-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.wl-ed-group { border: 1px solid #e0d8cd; border-radius: 8px; padding: 12px 14px; margin: 0; background: #faf7f3; min-width: 0; }
+.wl-ed-group legend { font-family: 'Playfair Display', serif; font-weight: 700; color: #5a4e3c; padding: 0 6px; }
+.wl-ed-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.wl-ed-field label { font-size: 0.82em; color: #5a4e3c; font-weight: 700; }
+.wl-ed-field input[type="text"], .wl-ed-field select { min-height: 44px; padding: 8px 10px; border: 1px solid #d0c8bc; border-radius: 6px; font-size: 16px; font-family: 'Open Sans', sans-serif; background: #fff; width: 100%; box-sizing: border-box; }
+.wl-ed-field input[type="range"] { width: 100%; min-height: 32px; accent-color: #5a4e3c; }
+.wl-ed-field input[type="file"] { font-size: 0.85em; max-width: 100%; }
+.wl-ed-field input[type="color"] { width: 64px; height: 44px; padding: 2px; border: 1px solid #d0c8bc; border-radius: 6px; background: #fff; }
+.wl-ed-align-row { display: flex; gap: 6px; }
+.wl-ed-align { flex: 1; padding: 6px 8px; font-size: 0.82em; }
+.wl-ed-align[aria-pressed="true"] { background: #5a4e3c; color: #fff; border-color: #5a4e3c; }
+.wl-ed-rights { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88em; color: #4d4d4d; margin: 4px 0 6px; min-height: 44px; }
+.wl-ed-rights input { width: 20px; height: 20px; margin-top: 1px; accent-color: #5a4e3c; flex: none; }
+@media (min-width: 640px) {
+  .wl-ed { flex-direction: row; align-items: flex-start; }
+  .wl-ed-stage { flex: 0 0 300px; position: sticky; top: 90px; }
+  .wl-ed-controls { flex: 1; }
+}
+
+/* KAN-328: studio editor inside the upload panel */
+.wl-upload-editor { margin-bottom: 18px; }
+.wl-upload-editor > .wl-label { margin-bottom: 10px; }
+.wl-upload-lowres { font-size: 0.88em; color: #8B7355; background: #faf7f3; border: 1px solid #e0d8cd; border-radius: 6px; padding: 8px 12px; margin: 0 0 14px; }
+
+/* KAN-331: "Describe it" */
+.wl-describe { margin-top: 16px; padding: 16px; border: 1px solid #e0d8cd; border-radius: 8px; background: #faf7f3; }
+.wl-describe-or { text-align: center; color: #8B7355; font-size: 0.85em; margin: -28px auto 8px; background: #faf7f3; width: 40px; }
+.wl-describe-label { display: block; font-weight: 700; color: #5a4e3c; margin-bottom: 6px; font-size: 0.95em; }
+.wl-describe-prompt { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d0c8bc; border-radius: 6px; font-family: 'Open Sans', sans-serif; font-size: 16px; resize: vertical; background: #fff; }
+.wl-describe-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.wl-describe-count { font-size: 0.82em; color: #8B7355; }
+.wl-describe-status { font-size: 0.9em; color: #5a4e3c; margin: 10px 0 0; }
+.wl-describe-status.wl-describe-error { color: #c0392b; }
+.wl-describe-note { font-size: 0.8em; color: #999; margin: 10px 0 0; }

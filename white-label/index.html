@@ -133,12 +133,25 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
     <div id="wl-upload-panel" class="wl-card wl-upload-panel" style="display:none">
       <div class="wl-drop-zone" id="wl-drop-zone">
         <p>Drag your artwork here or click to browse</p>
-        <p class="wl-drop-hint">Must be exactly 600&times;1200px (2"&times;4" portrait at 300 DPI) — PNG or JPEG</p>
+        <p class="wl-drop-hint">Any PNG or JPEG. Next you position it and can add your logo and text. Label is 2"&times;4" portrait; 600&times;1200px or larger prints best.</p>
         <!-- Q5: no branded artboard exists yet -- this generates a correctly-
              dimensioned blank guide client-side so first-run isn't a wall.
              Swap for a designed asset from Gary when one exists. -->
         <button id="wl-download-template" class="wl-btn wl-btn-outline wl-btn-small" type="button">Download blank template (600&times;1200px)</button>
         <input type="file" id="wl-design-file" class="wl-file-input" accept="image/png,image/jpeg" hidden/>
+      </div>
+      <!-- KAN-331: "Describe it" -- Edgar asks Nano Banana for a background;
+           it opens in the editor, where the customer adds logo and text. -->
+      <div id="wl-describe" class="wl-describe" style="display:none">
+        <p class="wl-describe-or" id="wl-describe-or">or</p>
+        <label for="wl-describe-prompt" class="wl-describe-label">Describe a background and we'll create it</label>
+        <textarea id="wl-describe-prompt" class="wl-describe-prompt" rows="3" maxlength="500" placeholder="e.g. soft watercolor of purple cacao pods and tropical leaves at dawn"></textarea>
+        <div class="wl-describe-row">
+          <button id="wl-describe-btn" class="wl-btn wl-btn-primary" type="button">Create background</button>
+          <span id="wl-describe-count" class="wl-describe-count"></span>
+        </div>
+        <p id="wl-describe-status" class="wl-describe-status" role="status" aria-live="polite" style="display:none"></p>
+        <p class="wl-describe-note">Backgrounds only: add your words and logo in the next step, so they print sharp. Up to 20 a day.</p>
       </div>
       <div id="wl-upload-recover" class="wl-upload-recover" style="display:none">
         <p id="wl-upload-recover-msg" class="wl-error"></p>
@@ -149,8 +162,14 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
         <p class="wl-recover-hint">Auto-fit scales and center-crops your image to exactly 600&times;1200px — check the preview before uploading.</p>
       </div>
       <div id="wl-upload-preview" style="display:none">
+        <!-- KAN-328: the studio editor (js/white-label-editor.js) mounts here.
+             Without it the page falls back to the plain preview pair below. -->
+        <div id="wl-upload-editor" class="wl-upload-editor" style="display:none">
+          <p class="wl-label">Design your label</p>
+        </div>
+        <p id="wl-upload-lowres" class="wl-upload-lowres" style="display:none">This image is small, so it may look soft when printed. For best results use at least 600&times;1200px.</p>
         <div class="wl-preview-pair">
-          <div class="wl-preview-pair-item">
+          <div class="wl-preview-pair-item" id="wl-upload-flat">
             <p class="wl-label">Your label</p>
             <img id="wl-upload-preview-img" class="wl-preview-img wl-preview-img-product" alt="Design preview"/>
           </div>
@@ -160,7 +179,7 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
           </div>
         </div>
         <div class="wl-upload-actions">
-          <button id="wl-upload-submit" class="wl-btn wl-btn-primary">Upload Design</button>
+          <button id="wl-upload-submit" class="wl-btn wl-btn-primary">Save design</button>
           <button id="wl-upload-cancel" class="wl-btn">Cancel</button>
         </div>
       </div>
@@ -265,6 +284,7 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
 <script src="/js/shared-chrome.js"></script>
 <script src="../js/universal-nav.js"></script>
 <script src="../js/white-label-preview.js"></script>
+<script src="../js/white-label-editor.js"></script>
 <script src="../js/white-label.js"></script>
 </body>
 </html>

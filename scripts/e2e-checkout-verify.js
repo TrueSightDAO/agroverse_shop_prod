@@ -101,7 +101,9 @@ async function run() {
     await page.waitForTimeout(1500);
 
     const autofitBtn = page.locator('#wl-upload-autofit');
-    if ((await autofitBtn.count()) > 0) {
+    // KAN-328: with the studio editor any image is accepted, so the auto-fit
+    // escape hatch stays hidden; it is only clicked on the old exact-size flow.
+    if (await autofitBtn.isVisible()) {
       await autofitBtn.click();
       await page.waitForTimeout(1500);
     }
