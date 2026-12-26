@@ -118,9 +118,9 @@ async function run() {
     let found = false;
     for (let i = 0; i < 10 && !found; i++) {
       await page.goto(`${BASE_URL}/white-label/index.html`);
-      await page.waitForTimeout(2000);
-      found = (await reorderBtn.count()) > 0;
-      if (!found) await page.waitForTimeout(3000);
+      // The list call signs every image URL; with several designs it can take
+      // longer than a couple of seconds, so wait for the button itself.
+      found = await reorderBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
     }
     if (!found) fail('uploaded design never appeared in gallery (Reorder button not found after retries)');
     await page.waitForTimeout(2000); // let images settle to avoid layout shift mid-click
