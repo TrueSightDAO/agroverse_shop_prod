@@ -12,8 +12,9 @@
   // this URL is still correct.
   var GAS_CHECKOUT = 'https://script.google.com/macros/s/AKfycbwNfYeWKDnWGblvrs0VE-WYvzo8voMSIOdxBkaH7SJlRKJTyU_l_Gn4UIFZkQijUq6J/exec';
   var GH_REPO = 'TrueSightDAO/agroverse-designs';
-  var GH_API = 'https://api.github.com/repos/' + GH_REPO + '/contents/designs';
-  var GH_RAW = 'https://raw.githubusercontent.com/' + GH_REPO + '/main/designs';
+  // KAN-327: agroverse-designs is private. The page never reads GitHub directly:
+  // Edgar lists the signer's own designs (signed request) and serves each PNG
+  // through a short-lived signed URL. GH_REPO is only the upload destination.
 
   // agroverse_shop_checkout.gs already branches its Stripe key (test vs live)
   // on this exact value -- js/checkout.js (the main cart) already sends it.
@@ -554,24 +555,9 @@
     }
 
     try {
-      var resp = await fetch(GH_API + '/' + eh);
-      if (resp.status === 404) { empty.style.display = ''; openUploadPanel(); return; }
-      if (!resp.ok) { error('wl-gallery-error', 'Could not load designs.'); return; }
-
-      var entries = await resp.json();
-      if (!Array.isArray(entries)) { empty.style.display = ''; openUploadPanel(); return; }
-
-      var designs = [];
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].name.endsWith('.json')) {
-          try {
-            var dr = await fetch(entries[i].download_url);
-            if (dr.ok) designs.push(await dr.json());
-          } catch(e) {}
-        }
-      }
-
-      designs.sort(function(a, b) { return (b.created_at || '').localeCompare(a.created_at || ''); });
+      var listed = await fetchMyDesigns();
+      if (listed.error) { error('wl-gallery-error', listed.error); return; }
+      var designs = listed.designs;
 
       // B7: first-run is the highest-intent moment on the page. Open the
       // drop zone by default instead of hiding it behind a button click.
@@ -588,7 +574,7 @@
 
         var img = document.createElement('img');
         img.className = 'wl-design-card-img';
-        img.src = GH_RAW + '/' + eh + '/' + d.design_id + '.png';
+        img.src = d.image_url;
         img.alt = d.filename || 'Design';
         img.loading = 'lazy';
 
@@ -622,6 +608,32 @@
     } catch(e) {
       error('wl-gallery-error', 'Could not load designs: ' + e.message);
     }
+  }
+
+  // KAN-327: the signer's own designs from Edgar, newest first. Each design gets
+  // image_url (a 1-hour signed Edgar URL, used for <img>, the preview and Stripe's
+  // line-item image) and file_url (the permanent GitHub location, readable only by
+  // TrueSightDAO members, stored in the Stripe metadata for fulfilment).
+  async function fetchMyDesigns() {
+    var signed = await client.sign('DESIGNS LIST REQUEST', { Timestamp: new Date().toISOString() });
+    var fd = new FormData();
+    fd.append('text', signed.shareText);
+    var resp = await fetch(EDGAR_BASE + '/dao/designs/list', { method: 'POST', body: fd });
+    var body = await resp.json().catch(function() { return {}; });
+    if (resp.status === 403) {
+      return { error: 'Finish verifying your email to see your designs.' };
+    }
+    if (!resp.ok || body.status !== 'ok') {
+      return { error: 'Could not load designs.' };
+    }
+    var designs = (body.designs || []).map(function(d) {
+      var path = (d.image_path || '').split('?')[0];
+      d.image_url = EDGAR_BASE + d.image_path;
+      d.file_url = 'https://github.com/' + GH_REPO + '/blob/main/designs/' +
+        path.split('/').slice(-2).join('/');
+      return d;
+    });
+    return { designs: designs };
   }
 
   // ─── UPLOAD (via submit_contribution) ───────────────────────────────
@@ -707,11 +719,28 @@
   var pendingDesignFile = null;
   var pendingBadFile = null; // held for the auto-fit escape hatch
 
+  // KAN-334: "On the bar" scene previews (js/white-label-preview.js). Optional:
+  // if that script is missing the flat image is still shown, so nothing breaks.
+  // Hero CTA: jump to the email form and focus it (the form sits below the pitch).
+  var heroCta = document.getElementById('wl-hero-cta');
+  if (heroCta) heroCta.addEventListener('click', function (e) {
+    var auth = document.getElementById('wl-auth');
+    if (!auth || auth.style.display === 'none') return; // signed in: nothing to jump to
+    e.preventDefault();
+    auth.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var email = document.getElementById('wl-email');
+    if (email) setTimeout(function () { email.focus({ preventScroll: true }); }, 450);
+  });
+
+  var uploadScene = window.WLPreview ? window.WLPreview.mount(document.getElementById('wl-upload-scene')) : null;
+  var orderScene = window.WLPreview ? window.WLPreview.mount(document.getElementById('wl-order-scene')) : null;
+
   function showPreview(file) {
     pendingDesignFile = file;
     var reader = new FileReader();
     reader.onload = function(e) {
       document.getElementById('wl-upload-preview-img').src = e.target.result;
+      if (uploadScene) uploadScene.setArt(e.target.result);
       show('wl-upload-preview');
       dropZone.style.display = 'none';
       hide('wl-upload-recover');
@@ -840,7 +869,11 @@
       var body = await resp.json().catch(function() { return {}; });
       btn.disabled = false;
 
-      if (body.signature_verification === 'success') {
+      // KAN-327: Edgar now drops a design aimed at a folder other than the
+      // verified signer's, so a valid signature alone no longer means it was stored.
+      if (body.signature_verification === 'success' && body.fileUploadedToGithub === false) {
+        error('wl-upload-error', 'Your design could not be saved. Please sign out, sign in again and retry.');
+      } else if (body.signature_verification === 'success') {
         pendingDesignFile = null;
         hide('wl-upload-preview');
         dropZone.style.display = '';
@@ -872,6 +905,7 @@
     hide('wl-marketing-frame');
     show('wl-order');
     document.getElementById('wl-order-design-img').src = design.image_url;
+    if (orderScene) orderScene.setArt(design.image_url);
     document.getElementById('wl-order-design-name').textContent = design.filename || 'Design ' + design.design_id.substring(0, 8);
     updateOrderSummary();
     updateProduceButton();
@@ -1102,7 +1136,7 @@
       cart: JSON.stringify(cart),
       shippingAddress: JSON.stringify(shippingAddress),
       selectedShippingRateId: selectedShippingRateId,
-      designUrl: selectedDesign.image_url,
+      designUrl: selectedDesign.file_url,
       designId: selectedDesign.design_id,
       environment: gasEnvironment()
     });

@@ -24,7 +24,7 @@ test.describe('P4 — marketing frame is hidden once authenticated', () => {
 
   test('the hero/how/pricing frame disappears once the gallery shows', async ({ page, context }) => {
     await page.addInitScript((e) => localStorage.setItem('agroverse_wl_email', e), EMAIL);
-    await context.route('**/api.github.com/**', (route) => route.fulfill({ status: 404, body: '{}' }));
+    await context.route('**/dao/designs/list', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
 
     await page.goto(WL_URL);
     await page.waitForTimeout(1200);
@@ -44,7 +44,7 @@ test.describe('B9 — upload confirmation is explicit, not silent', () => {
 
   async function uploadConformingDesign(page: Page, context: BrowserContext) {
     await page.addInitScript((e) => localStorage.setItem('agroverse_wl_email', e), EMAIL);
-    await context.route('**/api.github.com/**', (route) => route.fulfill({ status: 404, body: '{}' }));
+    await context.route('**/dao/designs/list', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
     await context.route('**/edgar.truesight.me/dao/submit_contribution', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ signature_verification: 'success' }) })
     );

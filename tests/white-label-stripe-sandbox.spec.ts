@@ -23,7 +23,7 @@ const EMAIL = 'brand@acme.com';
 const STUB_DESIGN = {
   design_id: 'design-0001',
   filename: 'Acme-Holiday.png',
-  image_url: 'https://raw.githubusercontent.com/TrueSightDAO/agroverse-designs/main/designs/deadbeef/design-0001.png',
+  image_path: '/dao/designs/image/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/design-0001.png?exp=9999999999&sig=stub',
   created_at: '2026-07-10T00:00:00.000Z',
   orders: [],
 };
@@ -31,12 +31,9 @@ const STUB_DESIGN = {
 async function openOrderScreen(page: Page, context: BrowserContext) {
   await page.addInitScript((e) => localStorage.setItem('agroverse_wl_email', e), EMAIL);
 
-  const DOWNLOAD_URL = 'https://raw.githubusercontent.com/TrueSightDAO/agroverse-designs/main/designs/deadbeef/design-0001.json';
-  await context.route('**/api.github.com/repos/TrueSightDAO/agroverse-designs/contents/designs/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ name: 'design-0001.json', download_url: DOWNLOAD_URL }]) })
-  );
-  await context.route(DOWNLOAD_URL, (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(STUB_DESIGN) })
+  // KAN-327: designs come from Edgar's signed list (the repo is private).
+  await context.route('**/dao/designs/list', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [STUB_DESIGN] }) })
   );
 
   await page.goto(WL_URL);

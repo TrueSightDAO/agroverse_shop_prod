@@ -123,7 +123,7 @@ test.describe('Real Edgar response shapes (regression guard for the camelCase bu
   // follow-up admin+claudefresh1/2@truesight.me test accounts).
 
   test('a fresh activation (emailRegistration.activated=true) reaches the gallery', async ({ page, context }) => {
-    await context.route('**/api.github.com/**', (route) => route.fulfill({ status: 404, body: '{}' }));
+    await context.route('**/dao/designs/list', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
     await context.route('**/edgar.truesight.me/**', (route) =>
       route.fulfill({
         status: 200,
@@ -145,7 +145,7 @@ test.describe('Real Edgar response shapes (regression guard for the camelCase bu
   });
 
   test('already_consumed (re-clicking the same link) also reaches the gallery, not a failure', async ({ page, context }) => {
-    await context.route('**/api.github.com/**', (route) => route.fulfill({ status: 404, body: '{}' }));
+    await context.route('**/dao/designs/list', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
     await context.route('**/edgar.truesight.me/**', (route) =>
       route.fulfill({
         status: 200,

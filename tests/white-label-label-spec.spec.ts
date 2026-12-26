@@ -48,7 +48,7 @@ async function uploadImage(page: Page, width: number, height: number) {
 /** Reach the gallery (upload lives behind the auth gate). */
 async function openUploadPanel(page: Page) {
   await page.addInitScript(() => localStorage.setItem('agroverse_wl_email', 'uat@agroverse.shop'));
-  await page.route('**/api.github.com/**', (r) => r.fulfill({ status: 404, body: '{}' }));
+  await page.route('**/dao/designs/list', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', designs: [] }) }));
   await page.goto(WL_URL);
   await page.waitForTimeout(1200);
   // PR4/B7: an empty gallery opens the drop zone automatically now -- no
