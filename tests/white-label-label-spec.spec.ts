@@ -19,7 +19,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const WL_BASE = process.env.WL_BASE_URL || 'http://localhost:8000';
-const WL_URL = `${WL_BASE}/white-label/index.html`;
+const WL_URL = `${WL_BASE}/custom-chocolate-bars/index.html`;
 
 /** Build a PNG of exact pixel dimensions and hand it to the file input. */
 async function uploadImage(page: Page, width: number, height: number) {

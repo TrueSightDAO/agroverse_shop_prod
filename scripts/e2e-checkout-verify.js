@@ -62,7 +62,7 @@ async function run() {
     if (MODE === 'register') {
       const email = ARG;
       if (!email) fail('register requires an email argument');
-      await page.goto(`${BASE_URL}/white-label/index.html`);
+      await page.goto(`${BASE_URL}/custom-chocolate-bars/index.html`);
       await page.waitForTimeout(1500);
       await page.fill('#wl-email', email);
       await page.click('#wl-auth-btn');
@@ -79,7 +79,7 @@ async function run() {
     await page.goto(verificationUrl);
     await page.waitForTimeout(4000);
 
-    await page.goto(`${BASE_URL}/white-label/index.html`);
+    await page.goto(`${BASE_URL}/custom-chocolate-bars/index.html`);
     await page.waitForTimeout(2000);
 
     // Returning users (existing designs) start with the upload panel collapsed
@@ -117,7 +117,7 @@ async function run() {
     const reorderBtn = page.locator('#wl-gallery-grid button:has-text("Reorder")').first();
     let found = false;
     for (let i = 0; i < 10 && !found; i++) {
-      await page.goto(`${BASE_URL}/white-label/index.html`);
+      await page.goto(`${BASE_URL}/custom-chocolate-bars/index.html`);
       // The list call signs every image URL; with several designs it can take
       // longer than a couple of seconds, so wait for the button itself.
       found = await reorderBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);

@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 
 const BASE = 'http://localhost:8000';
-const WL_URL = `${BASE}/white-label/index.html`;
+const WL_URL = `${BASE}/custom-chocolate-bars/index.html`;
 
 test.describe('White-Label Page — Visual & Structure', () => {
 
@@ -24,16 +24,17 @@ test.describe('White-Label Page — Visual & Structure', () => {
 
   test('hero section shows correct copy', async ({ page }) => {
     await page.goto(WL_URL);
-    await expect(page.locator('.wl-eyebrow')).toContainText('Custom chocolate bars');
-    await expect(page.locator('h1')).toContainText('A gift that grows');
+    await expect(page.locator('.wl-eyebrow')).toContainText('A gift that grows');
+    // 2026-12-27: H1 carries the primary keyword (Keyword Planner: custom/personalized chocolate bars 1,600/mo each)
+    await expect(page.locator('h1')).toContainText('Custom & personalized chocolate bars');
     // Gary 2026-12-24: $20/bar, design included, no minimum (custom + corporate)
     await expect(page.locator('.wl-badge')).toContainText('$20/bar');
     await expect(page.locator('.wl-badge')).toContainText('design included');
     await expect(page.locator('.wl-badge')).toContainText('no minimum');
     // Gifting story + occasions (Gary 2026-12-22: the page should tell the story of gifting)
     await expect(page.locator('.wl-story')).toContainText('rainforest');
-    await expect(page.locator('.wl-occasion')).toHaveCount(5);
-    await expect(page.locator('.wl-occasion').nth(4)).toContainText('Corporate gifting');
+    await expect(page.locator('.wl-occasion')).toHaveCount(6);
+    await expect(page.locator('.wl-occasion').nth(4)).toContainText('Corporate gifts with your logo');
   });
 
   test('how-it-works section shows 5 steps', async ({ page }) => {
@@ -148,8 +149,8 @@ test.describe('White-Label — Discovery', () => {
   test('homepage has Custom Bars CTAs', async ({ page }) => {
     await page.goto(`${BASE}/`);
     // Hero CTA and product-section button both lead to the custom bars page
-    await expect(page.locator('a.cta-button[href="white-label/index.html"]')).toHaveText('Custom Bars');
-    await expect(page.locator('a.shop-button[href="white-label/index.html"]')).toHaveText('Custom Bars');
+    await expect(page.locator('a.cta-button[href="/custom-chocolate-bars/"]')).toHaveText('Custom Bars');
+    await expect(page.locator('a.shop-button[href="/custom-chocolate-bars/"]')).toHaveText('Custom Bars');
   });
 
   test('homepage nav contains Custom Bars link', async ({ page }) => {
