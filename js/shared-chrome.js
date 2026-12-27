@@ -51,6 +51,7 @@
     '      <li><a href="/order-history/">Order History</a></li>' +
     '      <li><a href="/my-trees/">My Trees</a></li>' +
     '      <li><a href="mailto:community@agroverse.shop">Contact</a></li>' +
+    '      <li><a href="/privacy/">Privacy Policy</a></li>' +
     '    </ul>' +
     '    <p style="margin-top: 2rem; opacity: 0.8; font-size: 0.9rem;">\u00a9 2024 Agroverse. All rights reserved.</p>' +
     '  </div>' +
