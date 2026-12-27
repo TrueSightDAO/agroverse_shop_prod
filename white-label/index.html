@@ -380,5 +380,24 @@ footer { background-color: var(--color-primary); color: white; padding: 3rem 2re
 <script src="../js/white-label-preview.js"></script>
 <script src="../js/white-label-editor.js"></script>
 <script src="../js/white-label.js"></script>
+<script>
+// /white-label/#community (homepage link): the community section is hidden until
+// white-label.js has loaded the gallery, so the browser's own jump to the anchor
+// misses it. Scroll to it once it appears.
+(function () {
+  if (location.hash !== '#community') return;
+  var el = document.getElementById('wl-community');
+  if (!el) return;
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (el.style.display !== 'none' && el.offsetHeight > 0) {
+      clearInterval(timer);
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (++tries > 40) {
+      clearInterval(timer);
+    }
+  }, 250);
+})();
+</script>
 </body>
 </html>
