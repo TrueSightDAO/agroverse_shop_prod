@@ -53,7 +53,7 @@ test.describe('Agroverse.shop - Visual Consistency', () => {
       'header nav',
       '.logo img',
       '.nav-links',
-      'a[href*="index.html"]',
+      'a[href$="/"]',
       'a[href*="category"]',
       'a[href*="farms"]',
       'a[href*="shipments"]'
