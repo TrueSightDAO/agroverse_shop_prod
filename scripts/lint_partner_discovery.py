@@ -70,7 +70,12 @@ def hub_html_slugs() -> set[str]:
     text = HUB_HTML.read_text(encoding="utf-8")
     # Match href="<slug>/index.html" or href="<slug>/" — the partner-card
     # convention. Anchor on the partner-card class to avoid catching nav links.
-    return set(re.findall(r'class="partner-card"\s+href="([a-z0-9][a-z0-9\-]*?)/index\.html"', text))
+    return set(
+        re.findall(
+            r'class="partner-card"\s+href="([a-z0-9][a-z0-9\-]*?)/(?:index\.html)?"',
+            text,
+        )
+    )
 
 
 def partners_data_slugs() -> set[str]:
