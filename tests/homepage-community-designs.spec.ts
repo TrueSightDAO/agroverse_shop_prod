@@ -30,7 +30,7 @@ test.describe('Homepage — community designs', () => {
     await page.goto('/');
     const link = page.locator('.takepart-community a');
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', '/white-label/#community');
+    await expect(link).toHaveAttribute('href', '/custom-chocolate-bars/#community');
   });
 
   test('with fewer than 4 designs there is no strip', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Homepage — community designs', () => {
 
 test('white-label #community scrolls to the gallery once it loads', async ({ page }) => {
   await mockGallery(page, 2);
-  await page.goto('/white-label/#community');
+  await page.goto('/custom-chocolate-bars/#community');
   const section = page.locator('#wl-community');
   await expect(section).toBeVisible({ timeout: 10000 });
   await expect.poll(async () => section.evaluate(e => {

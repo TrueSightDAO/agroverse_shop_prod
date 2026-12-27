@@ -35,7 +35,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 
 const WL_BASE = process.env.WL_BASE_URL || 'http://localhost:8000';
-const WL_URL = `${WL_BASE}/white-label/index.html`;
+const WL_URL = `${WL_BASE}/custom-chocolate-bars/index.html`;
 const EMAIL = 'brand@acme.com';
 
 async function stubRegister(ctx: BrowserContext, delayMs = 0) {

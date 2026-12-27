@@ -7,7 +7,7 @@
  */
 import { generateKeyPairSync } from 'node:crypto';
 
-export const WL_PATH = '/white-label/index.html';
+export const WL_PATH = '/custom-chocolate-bars/index.html';
 export const EDGAR = 'https://edgar.truesight.me';
 
 /**

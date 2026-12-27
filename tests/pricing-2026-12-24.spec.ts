@@ -48,7 +48,7 @@ test('home page: the 81% bars are $12, and the one custom-bar card (gifts and co
   await expect(card.locator('h3')).toHaveText('Custom bars, for gifts or for work');
   await expect(card).toContainText('company logo');
   await expect(card.locator('.takepart-price')).toHaveText('$20 a bar · design included · no minimum');
-  await expect(card).toHaveAttribute('href', '/white-label/index.html');
+  await expect(card).toHaveAttribute('href', '/custom-chocolate-bars/');
 });
 
 test('adding an 81% bar to the cart charges $12', async ({ page }) => {

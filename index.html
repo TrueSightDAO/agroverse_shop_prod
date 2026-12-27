@@ -1483,7 +1483,7 @@
 <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem;">
 <a class="shop-button" href="category/retail-packs/">View All Retail Packs</a>
 <a class="shop-button shop-button--outline" href="category/wholesale-bulk/">View Wholesale Bulk</a>
-<a class="shop-button shop-button--outline" href="white-label/">Custom Bars</a>
+<a class="shop-button shop-button--outline" href="/custom-chocolate-bars/">Custom Bars</a>
 </div>
 </section>
 <!-- Ways to take part: gifting and partner tracks -->
@@ -1493,9 +1493,9 @@
 <h2>Ways to take part</h2>
 <p class="takepart-intro">Every bar plants a tree, whichever way you order.</p>
 <div class="takepart-grid">
-<a class="takepart-card" href="/white-label/"><h3>Custom bars, for gifts or for work</h3><p class="takepart-price">$20 a bar &middot; design included &middot; no minimum</p><p>Your photo, artwork or company logo on our bar: one for someone you love, one for every guest, or one for every client and teammate you thank.</p><span class="takepart-link">Design yours &rarr;</span></a>
+<a class="takepart-card" href="/custom-chocolate-bars/"><h3>Custom bars, for gifts or for work</h3><p class="takepart-price">$20 a bar &middot; design included &middot; no minimum</p><p>Your photo, artwork or company logo on our bar: one for someone you love, one for every guest, or one for every client and teammate you thank.</p><span class="takepart-link">Design yours &rarr;</span></a>
 </div>
-<p class="takepart-community"><a href="/white-label/#community">See bars designed by our community &rarr;</a></p>
+<p class="takepart-community"><a href="/custom-chocolate-bars/#community">See bars designed by our community &rarr;</a></p>
 <div class="community-strip" id="community-strip" hidden></div>
 <p class="takepart-more">Buying bulk cacao for your café or kitchen? <a href="category/wholesale-bulk/">Shop wholesale &rarr;</a></p>
 </div>
@@ -1517,7 +1517,7 @@
       if (!body || body.status !== 'ok' || (body.total || 0) < MIN_DESIGNS) return;
       (body.designs || []).slice(0, MIN_DESIGNS).forEach(function (d) {
         var a = document.createElement('a');
-        a.href = '/white-label/#community';
+        a.href = '/custom-chocolate-bars/#community';
         var img = document.createElement('img');
         img.src = EDGAR + d.image_path;
         img.alt = 'Chocolate bar label designed by ' + d.display_name;

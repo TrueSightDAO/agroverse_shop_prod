@@ -7,7 +7,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 async function mountEditor(page: Page) {
-  await page.goto('/white-label/index.html');
+  await page.goto('/custom-chocolate-bars/index.html');
   await page.waitForFunction(() => (window as any).WLEditor);
   await page.evaluate(async () => {
     const host = document.createElement('div');
