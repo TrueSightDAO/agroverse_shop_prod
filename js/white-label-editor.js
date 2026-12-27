@@ -8,6 +8,9 @@
  *   - two text lines: font, size, colour, outline, rotation, alignment, position.
  * Touch: two fingers rotate/resize a text line or the logo, or move/zoom the
  * background; one finger on the background scrolls the page.
+ * Mouse (and touch too): a round rotate handle sits on the selected text line
+ * or logo, and on the background once it is clicked; drag it round the layer's
+ * centre to turn it clockwise or counter-clockwise (Gary 2026-12-27).
  * Text and logo are drawn by the browser (never by an AI), so they stay sharp
  * in print and can be edited again later from getLayers() JSON.
  *
@@ -77,6 +80,7 @@
       texts: defaultTexts()
     };
     var selected = null; // 'logo' | 0 | 1 | null
+    var bgActive = false; // background clicked: show its rotate handle
     var drag = null;
     var destroyed = false;
 
@@ -86,7 +90,7 @@
     var touchUi = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     var hint = el('p', { className: 'wl-ed-hint', text: touchUi
       ? 'Drag the bar name, subtitle or logo to move it. Two fingers on it: turn to rotate, pinch to resize. Two fingers on the background: move and zoom the image. Keep everything inside the dashed line.'
-      : 'Drag the bar name, subtitle, logo or background to move it. Keep everything inside the dashed line.' });
+      : 'Drag the bar name, subtitle, logo or background to move it. Drag the round handle to rotate it. Keep everything inside the dashed line.' });
 
     function field(labelText, input) {
       var fid = id + '-' + (++uid);
@@ -256,6 +260,69 @@
       ctx.restore();
     }
 
+    // ---------- rotate handles ----------
+    // A round handle above the selected text line or logo (in its own turned
+    // frame), or above the centre of the background once it is clicked.
+    // Dragging it sets the rotation to the pointer's angle round the pivot.
+    var HANDLE_R = 30;
+    var HANDLE_GAP = 46;
+    function rotateHandle() {
+      var layer = null, r = null;
+      if (selected === 'logo') { layer = state.logo; r = logoRect(); }
+      else if (selected === 0 || selected === 1) { layer = state.texts[selected]; r = textRect(layer); }
+      if (layer && r) {
+        var a = (layer.rot || 0) * RAD, ca = Math.cos(a), sa = Math.sin(a);
+        var lx = r.x + r.w / 2;
+        var at = function (ly) { return { x: layer.x + lx * ca - ly * sa, y: layer.y + lx * sa + ly * ca }; };
+        // Above the layer; below it when above would fall off the label.
+        var edge = r.y - 6, tip = at(edge - HANDLE_GAP);
+        if (tip.x < HANDLE_R || tip.x > W - HANDLE_R || tip.y < HANDLE_R || tip.y > H - HANDLE_R) {
+          edge = r.y + r.h + 6;
+          tip = at(edge + HANDLE_GAP);
+        }
+        return { target: selected, pivot: { x: layer.x, y: layer.y }, x: tip.x, y: tip.y, from: at(edge) };
+      }
+      var b = bgActive && state.bg.img && selected === null ? bgRect() : null;
+      if (!b) return null;
+      // Keep the handle on the label even when the image centre is panned away.
+      var cx = clamp(b.cx, SAFE + 40, W - SAFE - 40), cy = clamp(b.cy, SAFE + 200, H - SAFE - 40);
+      var d = Math.min(160, cy - SAFE - HANDLE_R - 4);
+      return {
+        target: 'bg', pivot: { x: cx, y: cy },
+        x: cx + d * Math.sin(b.a), y: cy - d * Math.cos(b.a),
+        from: { x: cx, y: cy }
+      };
+    }
+    function onHandle(p) {
+      var h = rotateHandle();
+      return h && Math.hypot(p.x - h.x, p.y - h.y) <= HANDLE_R + 12 ? h : null;
+    }
+    function drawHandle() {
+      var h = rotateHandle();
+      if (!h) return;
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#f5c542';
+      ctx.beginPath(); ctx.moveTo(h.from.x, h.from.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+      if (h.target === 'bg') { ctx.beginPath(); ctx.arc(h.pivot.x, h.pivot.y, 6, 0, 2 * Math.PI); ctx.fillStyle = '#f5c542'; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(h.x, h.y, HANDLE_R, 0, 2 * Math.PI);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#f5c542'; ctx.stroke();
+      // circular-arrow glyph
+      ctx.strokeStyle = '#3a1f14'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(h.x, h.y, 14, -0.3 * Math.PI, 1.3 * Math.PI); ctx.stroke();
+      var ex = h.x + 14 * Math.cos(-0.3 * Math.PI), ey = h.y + 14 * Math.sin(-0.3 * Math.PI);
+      ctx.beginPath(); ctx.moveTo(ex - 9, ey - 3); ctx.lineTo(ex + 1, ey + 2); ctx.lineTo(ex + 2, ey - 10); ctx.stroke();
+      ctx.restore();
+    }
+    function angleAt(p, pivot) { return Math.atan2(p.y - pivot.y, p.x - pivot.x) / RAD; }
+    function normRot(rot) {
+      rot = ((rot % 360) + 540) % 360 - 180;
+      if (Math.abs(rot) < 3) rot = 0; // snap back to straight
+      return Math.round(rot);
+    }
+
     function render() {
       if (destroyed) return;
       drawLayers(ctx);
@@ -279,6 +346,7 @@
       });
       if (selected === 'logo') outline(logoRect(), state.logo);
       else if (selected === 0 || selected === 1) outline(textRect(state.texts[selected]), state.texts[selected]);
+      drawHandle();
     }
 
     function changed() {
@@ -314,7 +382,16 @@
 
     function onDown(e) {
       var p = toCanvas(e);
+      var h = gesture ? null : onHandle(p);
+      if (h) {
+        var layer = h.target === 'bg' ? state.bg : h.target === 'logo' ? state.logo : state.texts[h.target];
+        drag = { id: e.pointerId, rotate: h, startAngle: angleAt(p, h.pivot), rot: layer.rot || 0 };
+        if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ } }
+        e.preventDefault();
+        return;
+      }
       selected = hitTest(p);
+      bgActive = selected === null && !!state.bg.img;
       if (gesture || (selected === null && e.pointerType === 'touch')) {
         render(); // a finger on the background scrolls the page
         return;
@@ -330,8 +407,21 @@
       render();
     }
     function onMove(e) {
+      if (!drag && !gesture && e.pointerType === 'mouse') {
+        canvas.style.cursor = onHandle(toCanvas(e)) ? 'alias' : '';
+      }
       if (gesture || !drag || drag.id !== e.pointerId) return;
       var p = toCanvas(e);
+      if (drag.rotate) {
+        var h = drag.rotate;
+        var rot = normRot(drag.rot + angleAt(p, h.pivot) - drag.startAngle);
+        if (h.target === 'bg') state.bg.rot = rot;
+        else (h.target === 'logo' ? state.logo : state.texts[h.target]).rot = rot;
+        syncControls();
+        e.preventDefault();
+        changed();
+        return;
+      }
       var dx = p.x - drag.start.x;
       var dy = p.y - drag.start.y;
       if (selected === null) {
@@ -361,7 +451,8 @@
     }
     function onTouchStart(e) {
       if (e.touches.length === 1) {
-        if (hitTest(toCanvas(e.touches[0])) !== null) e.preventDefault();
+        var p1 = toCanvas(e.touches[0]);
+        if (hitTest(p1) !== null || onHandle(p1)) e.preventDefault();
         return;
       }
       if (e.touches.length !== 2) return;
@@ -375,6 +466,7 @@
       var layer = target === 'logo' ? state.logo : target === null ? null : state.texts[target];
       drag = null;
       selected = target;
+      bgActive = target === null && !!state.bg.img;
       gesture = { start: g, target: target,
         x: layer ? layer.x : state.bg.offsetX, y: layer ? layer.y : state.bg.offsetY,
         rot: layer ? layer.rot || 0 : state.bg.rot || 0,
